@@ -494,19 +494,23 @@ reporter's content into the repo, an issue, or an eval dataset to get there.
 
 ### Editorial templates in PostHog
 
-Editorial wording can change without a deploy when a [remote config flag](https://posthog.com/docs/feature-flags/creating-feature-flags)
+Editorial wording can change without a deploy when a [multivariate feature flag](https://posthog.com/docs/feature-flags/creating-feature-flags#multivariate-flag-payloads)
 carries the template as its JSON payload, for example a template id and version with reviewed labels.
-Draft the text in PostHog, have a reviewer approve it, then enable it for a small rollout before
-widening it. Tag each generation with the template id and version so a bad version can be told apart
-from a bad model in the metrics below.
+Keep the current template as one variant and the candidate as another, each with its own payload, and
+give the candidate a small rollout percentage before widening it; multivariate flags assign a
+percentage of the audience to each variant. Remote config cannot stage this, because it always
+returns the same payload to everyone. Draft the text in PostHog, have a reviewer approve it, then
+start the small rollout. Tag each generation with the template id and version so a bad version can
+be told apart from a bad model in the metrics below.
 
-Cache the last fetched template in the server and keep a bundled local template as fallback. PostHog
-server-side [local evaluation](https://posthog.com/docs/feature-flags/local-evaluation) periodically
-fetches flag definitions and returns no value until the first fetch completes. In that case use the
-bundled template and continue rather than failing
-the request. To roll back, point the flag back at the previous variant or disable it; the bundled
-template is already in the repo, so rollback is a configuration change. Requests already running
-keep the template version they started with.
+Cache the last fetched template for each variant, keyed by variant and template version, in the
+server and keep a bundled local template as fallback. PostHog server-side
+[local evaluation](https://posthog.com/docs/feature-flags/local-evaluation) periodically fetches flag
+definitions and returns no value until the first fetch completes. In that case use the bundled
+template and continue rather than failing the request. To roll back, shift the rollout percentage
+back to the previous variant, which stays in the flag; the bundled template is already in the repo,
+so rollback is a configuration change. Requests already running keep the template version they
+started with.
 
 Authorization, integrity checks, tool contracts, and safety rules stay in code, with tests.
 Templates may change labels and phrasing; they cannot grant access, relax a schema or database
