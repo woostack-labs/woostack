@@ -458,6 +458,85 @@ covers an absolute backend URL and XHR streaming transport.
 Provider and model capabilities vary. Adoption depends on verifying the chosen adapter in Wrangler
 and the mobile transport on target devices, not just on the library exposing a common API.
 
+[Vercel AI Gateway](https://vercel.com/docs/ai-gateway) is a separate, optional service that
+centralizes credentials, routing, cost tracking, and provider failover. It is not the
+[Vercel AI SDK](https://ai-sdk.dev/docs/introduction): the SDK is a TypeScript toolkit for calling
+models, and the Gateway is a hosted routing layer; the two are usable independently. Direct
+TanStack AI adapters stay the recommendation. Add the Gateway only when centralized multi-provider
+routing is worth another service and its credentials in your request path.
+
+### Comparing prompt and model changes
+
+Compare a prompt, template, or model change offline before promotion. Production metrics show cost,
+latency, and errors; they do not show whether an answer was right.
+
+- **Keep a synthetic dataset in the repo.** Each case holds an invented input, the properties the
+  output must have, and deterministic checks. Invent names, documents, and values. Never copy a
+  production prompt, completion, document, or user report into the dataset.
+- **Run capped, manual TypeScript evals.** A small script run by hand before promotion, with a fixed
+  case count and a call and spend cap, keeps cost predictable. When the cap is reached, the script
+  stops and reports an incomplete run instead of widening it. Use tooling the project already has;
+  this adds no runtime dependency.
+- **Check deterministically first.** Assert that structured output validates against its schema,
+  required values and sections are present, tool calls match their contracts, and length, token,
+  and refusal behavior stay within bounds. Assert properties, not exact wording, unless the wording
+  is a contractual label.
+- **Review by human.** A reviewer reads a sample of candidate and baseline outputs side by side
+  against a short rubric and records the failure class for each miss.
+- **Compare against a baseline before promotion.** Run the same dataset and checks on the current
+  prompt and model. Promote only when the candidate does not regress deterministic results or the
+  reviewed sample, and any cost or latency change is acceptable. Record both results with the change.
+
+To reproduce a user-reported regression, start from the symptom and allowlisted metadata (model,
+template version, error code, failure class) and write a synthetic case that fails the same way.
+Confirm the baseline fails it, fix the prompt or code, and confirm the case passes. Do not paste the
+reporter's content into the repo, an issue, or an eval dataset to get there.
+
+### Editorial templates in PostHog
+
+Editorial wording can change without a deploy when a [remote config flag](https://posthog.com/docs/feature-flags/creating-feature-flags)
+carries the template as its JSON payload, for example a template id and version with reviewed labels.
+Draft the text in PostHog, have a reviewer approve it, then enable it for a small rollout before
+widening it. Tag each generation with the template id and version so a bad version can be told apart
+from a bad model in the metrics below.
+
+Cache the last fetched template in the server and keep a bundled local template as fallback. PostHog
+server-side [local evaluation](https://posthog.com/docs/feature-flags/local-evaluation) periodically
+fetches flag definitions and returns no value until the first fetch completes. In that case use the
+bundled template and continue rather than failing
+the request. To roll back, point the flag back at the previous variant or disable it; the bundled
+template is already in the repo, so rollback is a configuration change. Requests already running
+keep the template version they started with.
+
+Authorization, integrity checks, tool contracts, and safety rules stay in code, with tests.
+Templates may change labels and phrasing; they cannot grant access, relax a schema or database
+constraint, widen a tool's arguments or permissions, or change a refusal or filter rule. A change
+that needs any of those is a code change, reviewed as one.
+
+### Measuring AI features in production
+
+Send PostHog an allowlisted set of performance metrics, not content. Build each event in one server
+helper from a fixed property list, so adding a property is an explicit code change. A typical list
+is model, provider, template id and version, prompt version, token counts, latency, finish reason,
+error code, and deterministic validation outcome. No prompt, completion, document text, free-form
+input, or direct identifier belongs on the list. This differs from [PostHog AI Observability](https://posthog.com/docs/ai-observability/basics),
+whose wrappers capture input and output by design; do not enable that content capture for user
+content under this recommendation.
+
+Capture only when consent permits. The PostHog JavaScript SDK can start opted out and change consent
+at runtime with `opt_in_capturing` and `opt_out_capturing` ([web library](https://posthog.com/docs/libraries/js));
+server-side capture should check the same recorded consent before sending. Do not score production
+answers with an online model judge by default. Quality judgment stays offline, in the dataset and
+human review above, while production events report measurable performance: cost, latency, errors,
+and validation outcomes.
+
+A provider's retention terms do not cover the copy you upload to PostHog. Retention or zero-retention
+terms govern the prompt sent to the provider; an event sent to PostHog is a separate copy under
+PostHog's retention (see [events data retention](https://posthog.com/docs/data/events-retention)).
+Keep content out of the event in the first place instead of relying on deletion later, and prefer
+[custom events you capture](https://posthog.com/docs/product-analytics/capture-events) with the
+allowlisted properties above.
+
 ## Product services
 
 ### Transactional email
