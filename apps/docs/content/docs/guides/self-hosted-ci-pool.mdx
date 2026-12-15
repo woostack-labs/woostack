@@ -1,0 +1,102 @@
+---
+title: Run CI on a self-hosted runner pool
+description: Serve private repositories' GitHub Actions jobs from single-use runners on your own Windows, macOS, or Linux machines.
+---
+
+[ci-runner-pool](https://github.com/woostack-labs/ci-runner-pool) runs GitHub Actions jobs for
+private repositories on machines you own. Each queued job gets a fresh runner that exists for that
+job only. This page explains when the pool fits and what to decide before you set it up; the
+pool's README has the setup steps, configuration keys, and operating commands.
+
+## Why use a pool
+
+Repositories owned by a personal account cannot share an organization's runners. Moving them into
+an organization on GitHub's Free plan loses environment secrets for private repositories. The pool
+avoids both: it registers repository-scoped
+[just-in-time runners](https://docs.github.com/en/rest/actions/self-hosted-runners#create-configuration-for-a-just-in-time-runner-for-a-repository)
+on each repository it serves, so the repositories stay where they are.
+
+It also removes the queue that forms behind a single persistent runner per repository, because
+several jobs can run at once.
+
+## How jobs run
+
+A broker runs on each host and watches the served repositories for queued jobs. For each job it
+starts a slot pair:
+
+- a single-use runner, registered for that one job and removed when it ends
+- its own Docker-in-Docker sidecar, so service containers such as Postgres on `127.0.0.1` work as
+  they do on a persistent runner, while two jobs never share a daemon, a port, or a workspace
+
+A per-host slot count caps how many jobs run at once on each machine. Size it to the memory your
+Docker VM can give; the README lists the per-slot budget.
+
+## Choose a mode
+
+| Mode | Use it for | How jobs are assigned |
+| --- | --- | --- |
+| Poll (default) | One host | The broker polls GitHub for queued jobs and starts a runner for the oldest eligible one. |
+| Scale-set | Several hosts | Each host registers a [runner scale set](https://docs.github.com/en/actions/concepts/runners/runner-scale-sets) per repository, and GitHub gives each job to exactly one host. |
+
+Start with poll mode on one host. Switch to scale-set mode when you add a second host. Use the same
+mode for a repository on every host that serves it; mixing modes can start two runners for one job.
+
+The scale-set API the broker uses is in Public Preview: GitHub describes it as stable, but its
+client interfaces may change. If a change breaks scale-set mode, set the repository back to poll
+mode on every host and restart the brokers.
+
+## Keep deploy jobs off the pool
+
+Once a just-in-time runner starts, it takes the oldest queued job its labels match, which may not
+be the job the broker started it for. The pool advertises `self-hosted`, `Linux`, the host's
+architecture, and the labels you configure for each repository. The broker's workflow allowlist
+only filters which jobs it starts runners for; it cannot stop a started runner from taking a
+different job with the same labels.
+
+Give deploy and release jobs that must not run on the pool a `runs-on` label the pool never
+advertises, and keep that label out of the pool's configuration. For example, give CI jobs a
+`<repo>-ci` label the pool serves, and give production jobs a different label that only your
+production runner carries. Do this before the pool serves the repository. The pool never stops,
+replaces, or wipes a runner that GitHub reports busy, so a deploy job that matches a pool runner's
+labels runs to completion there.
+
+Until a repository's CI label is split from its production and release label, keep that
+repository out of scale-set mode and serve it from one host. This limits where its jobs run; it
+does not keep production jobs off the pool.
+
+## Pick hosts
+
+Hosts can run Windows with Docker Desktop, macOS on Apple Silicon with Docker Desktop, OrbStack,
+or Colima, or Linux with Docker Engine. The runner images build for `linux/amd64` and
+`linux/arm64`, and each host advertises the architecture its Docker runs.
+
+- A job that pins an architecture in `runs-on`, for example `[self-hosted, Linux, X64, <label>]`,
+  runs only on hosts with that architecture. An Apple Silicon Mac never takes it.
+- A host must not sleep while it serves jobs. A job running when its host sleeps fails. On macOS,
+  disable sleep and keep the machine on power.
+
+## Create the GitHub App
+
+The broker authenticates as a GitHub App that you create once for your account:
+
+- Repository permissions: **Administration** read and write, and **Actions** read-only.
+  **Metadata** read-only is added automatically. Grant nothing else.
+- No webhook. The broker polls GitHub.
+- Install the App only on the private repositories the pool serves, listed as `<owner>/<repo>`
+  in the broker's configuration. The broker refuses public repositories.
+- Keep the private key in a file on the host, such as
+  `<runner-root>/broker/secrets/github-app-key.pem`, readable only by your user. The broker
+  mounts it read-only; it never reaches an image, an environment variable, or a job container.
+
+Follow the [broker manual](https://github.com/woostack-labs/ci-runner-pool/blob/main/broker/README.md)
+for the App settings and the configuration file.
+
+## Roll back
+
+To leave the pool, stop the broker on each host and start the repository's old per-repo runners
+again. Stop a broker only when GitHub shows none of its runners busy, not merely when its
+containers look idle. A clean broker stop deletes its scale sets. To leave scale-set mode but keep the pool, set
+the mode to poll on every host serving the repository and restart the brokers.
+
+The pool repository's own public CI runs only on GitHub-hosted runners. It never uses a
+self-hosted runner.
