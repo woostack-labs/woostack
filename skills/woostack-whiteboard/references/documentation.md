@@ -58,4 +58,5 @@ its issue. Edit authoritative content, not generated output.
   destructive actions, external writes, credentials, deployment, or unrelated setup.
 - Check changed paths, links, anchors, schemas, and each changed file's size against the limit.
   Prose edits need no new test harness; use a rendering or build check when the change can affect it.
+- Reread the changed prose for clarity, consistent terms, and unnecessary repetition.
 - Report the checks actually run and any unmet criteria through the active workflow.

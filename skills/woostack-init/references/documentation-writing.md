@@ -30,7 +30,8 @@ generic template onto reference entries, project records, or agent instructions.
 6. **Keep useful detail.** Keep defaults, permissions, limits, side effects, and conditions that
    help someone act, choose, predict, or diagnose. Simpler prose must still match actual behavior.
 7. **Write plainly and precisely.** Active voice, concrete verbs, familiar words. Address the reader.
-   Match interface labels, commands, and API names exactly; cut filler and unsupported claims.
+   Use one term per concept and define unfamiliar terms. Match interface labels, commands, and API
+   names exactly; cut filler and unsupported claims.
 8. **One idea at a time.** Give each paragraph or step one job; basic behavior before variations.
 9. **Keep the main path focused.** Descriptive headings, numbered steps for sequences, bullets for
    parallel items, tables for comparisons. Link to depth and alternatives instead of copying them.
