@@ -47,8 +47,9 @@ for standing repository rules, the two-app boundary, and verified checks.
 2. Edit the relevant files. Keep each PR focused on one concern where possible.
 3. Check that relative links and heading links still resolve (`[label](path.md#anchor)`).
 4. Select checks under the root [validation policy](AGENTS.md#validation). This repo has
-   no test CI for its own PRs. Report deterministic helper results, manual instruction
-   traces, and real host/model outcomes separately; never report an unrun smoke as passed.
+   no test CI for its own PRs; GitHub Actions runs only `pnpm lint` on each PR. Report
+   deterministic helper results, manual instruction traces, and real host/model outcomes
+   separately; never report an unrun smoke as passed.
 5. Push the branch and open a draft PR with `gh`, filling out the PR template, through
    [Deliver](skills/woostack-deliver/SKILL.md). The reusable delivery and source-control
    safeguards live in [shared delivery](shared/references/delivery.md) and
