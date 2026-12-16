@@ -231,9 +231,11 @@ Use `pnpm verify --force` to execute all checks freshly, including nested docs a
 Oxlint and Oxfmt provide repository-wide linting and code formatting, scoped to code and configuration
 files while ignoring generated artifacts and historical skill prose. UI lint configs in `apps/docs/`
 and `apps/design/` register `@shadcn/lint` via `jsPlugins` following upstream SETUP.md's conservative
-registration-only guidance: no new persistent rules, presets, or overrides are enabled, leaving design
+registration-only guidance: no `@shadcn/lint` rules or presets are enabled, leaving design
 system policy decisions to user configuration. Theme and component settings are discovered independently
 per app.
+All three Oxlint configs fail files over 600 lines (`max-lines`, blank lines and comments skipped); existing
+larger files are baselined as warnings and are split when substantially edited.
 
 Repository caching isolates each checkout via `cacheDir: ".turbo/cache"` in `turbo.json`
 to prevent cross-worktree cache sharing and foreign absolute path leaks in build/typecheck

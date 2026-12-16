@@ -62,4 +62,5 @@ above remains standalone evidence, not a repeated workspace-wide interaction aud
 Oxlint and Oxfmt provide linting and code formatting for the catalog. Oxlint configuration in
 `.oxlintrc.json` registers `@shadcn/lint` via `jsPlugins` following upstream SETUP.md conservative
 registration-only guidance: component and theme tokens are discovered automatically via `components.json`,
-with no new rules or presets enabled. Configure custom rules or overrides under `.oxlintrc.json` as needed.
+with no `@shadcn/lint` rules or presets enabled. A `max-lines` rule fails files over 600 lines;
+existing larger files are baselined as warnings. Configure custom rules or overrides under `.oxlintrc.json` as needed.

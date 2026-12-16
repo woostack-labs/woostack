@@ -1,5 +1,30 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "jsPlugins": ["@shadcn/lint"],
-  "ignorePatterns": ["dist/**", ".astro/**", "content/docs/skills/**"]
+  "ignorePatterns": ["dist/**", ".astro/**", "content/docs/skills/**"],
+  "rules": {
+    "max-lines": [
+      "error",
+      {
+        "max": 600,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["scripts/skill-assets.mjs", "scripts/skill-assets.test.mjs"],
+      "rules": {
+        "max-lines": [
+          "warn",
+          {
+            "max": 600,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ]
+      }
+    }
+  ]
 }
