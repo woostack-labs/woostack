@@ -1,4 +1,14 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["apps/**", ".turbo/**"]
+  "ignorePatterns": ["apps/**", ".turbo/**"],
+  "rules": {
+    "max-lines": [
+      "error",
+      {
+        "max": 600,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ]
+  }
 }

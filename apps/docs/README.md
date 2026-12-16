@@ -25,7 +25,7 @@ Both `pnpm verify --filter=docs --force` and `pnpm --filter docs run verify --fo
 bypass cached results and execute the docs checks freshly.
 
 Oxlint configuration in `.oxlintrc.json` registers `@shadcn/lint` via `jsPlugins` following upstream
-SETUP.md conservative registration-only policy: no new rules or presets are enabled, and discovery
+SETUP.md conservative registration-only policy: no `@shadcn/lint` rules or presets are enabled, and discovery
 settings are scoped locally. Configure custom rules or overrides under `.oxlintrc.json` as needed.
 
 ## Social metadata origin
