@@ -1,91 +1,62 @@
 # Technical documentation
 
-Use this reference when the authorized work includes user-facing technical documentation, either
-on its own or alongside code. Read it before planning the documentation changes. Apply the three
-phases within the active workflow's scope, consultation, verification, and delivery rules; this
-reference creates no separate workflow, approval, plan artifact, or publication authority.
+Read this before planning authorized documentation work, alone or alongside code. It works inside
+the active workflow's rules and creates no separate workflow, approval, or publication authority.
+For reader types and writing rules, read [writing documentation](documentation-writing.md).
 
-## Planning
+## One-page standard
 
-1. **Identify the reader and purpose.** Establish the audience, assumed knowledge, prerequisites,
-   and what the reader should be able to do, find, or understand. Choose the page's primary purpose:
+1. **One page per document.** Aim for about 500 words per Markdown document, with a hard limit of
+   4 KB (4096 bytes). This covers `AGENTS.md`, `README.md`, `DESIGN.md`, `docs/*.md`, and repo skills.
+2. **Keep only what can't be looked up elsewhere:** verify commands, steps only the owner can do,
+   decisions with a one-line reason, and gotchas. If code, a workflow, a script or config, the
+   design catalog, vendor docs, Git history, or an issue or PR already says it, link to it or drop
+   it. Never restate it.
+3. **Layout:**
+   - `AGENTS.md`: verify commands, hard rules, and a "where to look" list of links.
+   - `README.md`: what the project is, a quick start, and links out.
+   - `DESIGN.md`: design principles plus links to the tokens and component catalog, not a
+     component-by-component copy.
+   - `docs/<topic>.md`: only when a topic has essential facts that fit nowhere else; one page each.
+   - Procedures agents run, such as releases and operator runbooks: a one-page repo skill that
+     loads only when used.
+   - Decisions: `docs/decisions/NNN-title.md`, a few lines each, never required reading.
+   - Plans and one-time operator steps: the issue or PR, not the repository. Delete finished plans.
+   - Generated data, such as symbol lists: `.json` or `.csv`, not `.md`.
+4. **One fact, one place.** Link instead of copying. A change that adds doc text removes whatever
+   it makes stale.
+5. **Enforce it in CI.** A docs-size check fails a PR when any tracked `.md` file is over 4 KB.
+   Allow-list only generated or vendored files, such as tool-written changelogs and third-party
+   notices. Where a project lacks the check, recommend it; adding it is separately authorized
+   tooling work.
 
-   | Type | Reader need | Shape |
-   | --- | --- | --- |
-   | Tutorial | Learn by doing | A complete lesson with a chosen path and visible progress. |
-   | How-to guide | Complete a known task | An ordered procedure from stated prerequisites to a useful result. |
-   | Reference | Look up an exact fact | Consistent entries for inputs, outputs, defaults, constraints, and behavior. |
-   | Explanation | Understand a topic | Supported context, reasons, tradeoffs, and relationships. |
+## Editing existing documents
 
-   Navigation pages may connect these types. Preserve required document schemas and existing
-   information architecture; apply the writing rules where they serve the page's purpose.
-2. **Read the technical evidence.** Inspect the relevant implementation, configuration, commands,
-   existing documentation, and confirmed decisions. Identify the authoritative source for claims.
-   Keep implemented behavior, agreed future direction, and unresolved questions distinct. Source
-   code can establish behavior; it does not establish historical rationale by itself.
-3. **Define the smallest useful change.** Select the existing pages or sections to update, outline
-   the information order, and identify examples and links needed. Reuse settled decisions. Keep
-   planning proportional to the task and within the active workflow's consultation rules.
-4. **Choose acceptance evidence.** Decide which claims need source checks, which examples or reader
-   paths need a safe walkthrough, and which existing link, format, or rendering checks apply.
-   Resolve material gaps before writing claims that depend on them.
+Replace or delete; don't append. Every edit that adds text removes the text it makes stale,
+duplicated, or restated. A document at or over the limit gets split by topic or cut, never
+extended. Move an agent procedure to a repo skill, a decision to `docs/decisions/`, and a plan to
+its issue. Edit authoritative content, not generated output.
 
-## Implementation
+## Plan
 
-Apply these rules to the requested pages, adapting them to the selected type:
+1. Name the reader, what they already know, and what they should be able to do, find, or
+   understand. Pick one purpose per page.
+2. Read the source of each claim: implementation, configuration, commands, existing docs, and
+   confirmed decisions. Keep implemented behavior, agreed direction, and open questions apart.
+   Code shows behavior, not historical rationale.
+3. Choose the smallest change: which page or section to replace, what to cut, and what to link.
+4. Decide which claims need source checks, which paths need a safe walkthrough, and which link,
+   format, or rendering checks apply. Resolve material gaps before writing claims that need them.
 
-1. **Lead with the reader's goal.** State what the page enables and when it applies. Make titles
-   and openings specific enough for the reader to recognize that they are in the right place.
-2. **Follow the reader's questions.** Put necessary information in the order it becomes useful.
-   In a task guide, give the shortest complete common path early, with setup before dependent steps.
-3. **Use concrete examples.** Prefer small, realistic inputs and reuse one scenario through a
-   tutorial. Include imports, setup, defined values, and working directories needed to use a code
-   example. Clearly mark placeholders and intentionally partial snippets.
-4. **Make results visible.** Show or describe meaningful outputs, confirmations, saved locations,
-   and timing so readers can recognize success. Use checkpoints where they resolve uncertainty.
-5. **Explain decisions.** Recommend a default where a choice is necessary and state when an
-   alternative applies. Connect the recommendation to an observable consequence or supported
-   tradeoff; teach reasoning the reader can reuse.
-6. **Select useful technical detail.** Include a detail when it helps someone act, choose, predict
-   behavior, or diagnose a problem. Preserve relevant defaults, permissions, limits, side effects,
-   and conditions. Simplifying prose must preserve the product's actual behavior.
-7. **Write plainly and precisely.** Use active voice, concrete verbs, and familiar words. Address
-   the reader directly. Keep terminology consistent and match interface labels, commands, and API
-   names exactly. Define unfamiliar terms when needed; remove filler and unsupported claims.
-8. **Introduce one idea at a time.** Give each paragraph or step one main job. Establish basic
-   behavior before adding variation, and explain how successive ideas connect.
-9. **Keep the main path focused.** Use descriptive headings, numbered steps for sequences, bullets
-   for parallel items, and tables for comparisons. Link to deeper explanations, alternatives, and
-   reference material. Preserve canonical ownership rather than duplicating facts across pages.
-10. **Place conditions at the point of use.** Put requirements and consequential caveats before or
-    beside the affected instruction. State the triggering condition and the action to take; keep
-    unrelated exceptions out of the main path.
-11. **Cover common failures.** Use recognizable symptoms as troubleshooting headings. Explain how
-    to check the likely cause, recover, and recognize the corrected result. Include the common
-    failure path where it helps readers use the feature.
+## Verify
 
-Edit authoritative content rather than generated output. Preserve useful existing material and
-limit restructuring to the requested scope. Do not force a tutorial, running example, or generic
-page template onto reference entries, explanations, project records, or agent instructions.
-
-## Verification
-
-12. **Verify as the intended reader.** Review from the stated starting point using only the
-    documented prerequisites. Check that the reader can find the needed information, understand
-    important conditions, recognize success, and recover from the common failure.
-
-- Check technical claims, terminology, defaults, options, and example results against the current
-  source. Distinguish observed results from illustrative examples and commands only inspected.
-- Run changed examples or walk through a task where useful, safe, and authorized. Documentation
-  work grants no permission for destructive actions, external writes, credentials, deployment, or
-  unrelated setup. Report unavailable evidence and its effect on acceptance accurately.
-- Check changed paths, links, anchors, and applicable schemas. Select existing checks under the
-  active workflow and repository policy; ordinary prose edits need no new test harness or automatic
-  production build. Use a rendering or build check when the change can affect that surface.
-- Read the changed prose for clarity, information order, consistency, and unnecessary repetition.
-  A build or link check alone does not establish factual accuracy or reader usability. Report the
-  checks actually performed and unresolved criteria through the active workflow.
-
-The writing principles draw on [Thinking in React](https://react.dev/learn/thinking-in-react),
-[You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect), and
-[Zod's Basic usage](https://zod.dev/basics). These are background examples, not runtime dependencies.
+- Read as the intended reader from the stated starting point: can they find what they need,
+  see important conditions, recognize success, and recover from the common failure?
+- Check claims, names, defaults, options, and example results against current source. Separate
+  observed results from illustrative examples and commands only inspected.
+- Run changed examples only where safe and authorized. Documentation work grants no permission for
+  destructive actions, external writes, credentials, deployment, or unrelated setup.
+- Check changed paths, links, anchors, schemas, and each changed file's size against the limit.
+  Prose edits need no new test harness; use a rendering or build check when the change can affect it.
+- Reread the changed prose for clarity, consistent terms, and unnecessary repetition.
+- Report the checks actually run and any unmet criteria through the active workflow.

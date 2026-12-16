@@ -6,8 +6,8 @@ description: Choose, create, or maintain root Markdown project guidance through 
 # woostack-init
 
 Help the user choose and maintain useful root Markdown files. Inspect before asking, consult before
-writing, preserve what works, and apply only changes the request authorizes. Keep guidance accurate,
-repository-specific, concise, and maintainable. A rerun may make no changes.
+writing, keep what works, cut what doesn't, and apply only changes the request authorizes. Keep
+guidance accurate, repository-specific, concise, and maintainable. A rerun may make no changes.
 
 ## Command and scope
 
@@ -56,7 +56,7 @@ boundaries. Keep `AGENTS.md` operational.
 
    For `AGENTS.md`, resolve unknown compatibility or data commitments only when the edit depends
    on them. Reuse confirmed policy and follow the
-   [AGENTS.md guidance](references/document-schemas.md#agentsmd).
+   [AGENTS.md guidance](references/agents-schema.md).
 
    Recommend the smallest useful set using [document responsibilities](#document-responsibilities).
    Briefly name what to create, update, preserve, or defer and why. Reuse equivalent documents and
@@ -73,15 +73,16 @@ boundaries. Keep `AGENTS.md` operational.
    Investigate only warranted options against current authoritative ecosystem sources; preserve
    settled viable choices and compare compatibility, correctness, execution cost, migration effort,
    and maintenance. Keep current setup, agreed direction, and unimplemented recommendations
-   distinct, with tradeoffs and verification rather than unmeasured speedup claims.
+   distinct, with tradeoffs and verification rather than unmeasured speedup claims. For a new
+   project, recommend the [docs-size check](references/document-schemas.md#docs-size-check).
 3. **Draft focused guidance.** Draft from the agreed understanding, keeping current implementation,
    agreed future direction, and deferred decisions distinct, and never representing proposed or
    deferred architecture as already implemented. Product → design → agent instructions is a useful
    draft order, not a required sequence. Use the
    [document responsibilities](#document-responsibilities) and
    applicable [document schemas](references/document-schemas.md). Create selected missing guidance, replace
-   empty or placeholder content with supported guidance, or make targeted revisions, preserving
-   useful project-specific content.
+   empty or placeholder content with supported guidance, or make targeted revisions that keep each
+   document to one page (4 KB).
    Identify stale, contradictory, and duplicated material for removal rather than appending another
    generated layer. Link to canonical specifications, architecture decisions, design systems, and
    contributor guidance instead of copying them; propose consolidation before replacing established
@@ -118,23 +119,24 @@ Preserve established names and an architecture-focused meaning of `DESIGN.md`.
 
 | Document | Useful when | Content |
 | --- | --- | --- |
-| `README.md` | Readers need a project entry point. | [Identity, first use, representative usage, and navigation](references/document-schemas.md#readmemd), tailored to the intended reader. |
-| `AGENTS.md` | Non-obvious repository instructions would change an agent's work. | [A few actionable constraints or pitfalls](references/document-schemas.md#agentsmd). |
-| `PRODUCT.md` | Purpose, audience, and scope need a durable home beyond a short README section. | The [product record](references/document-schemas.md#productmd), separating current scope from future direction. |
-| `ARCHITECTURE.md` | Component relationships, data ownership, or boundaries need orientation. | [Responsibilities, paths, flows, constraints, and decision links](references/document-schemas.md#architecturemd). |
-| `DESIGN.md` | A UI needs shared visual or interaction guidance. | The applicable [visual format](references/document-schemas.md#designmd), grounded in canonical tokens and components. Preserve existing system-design ownership. |
+| `README.md` | Readers need a project entry point. | [Identity, quick start, and links](references/readme-schema.md), tailored to the intended reader. |
+| `AGENTS.md` | Non-obvious repository instructions would change an agent's work. | [Verify commands, hard rules, and where to look](references/agents-schema.md). |
+| `PRODUCT.md` | Purpose, audience, and scope need a durable home beyond a short README section. | The [product record](references/product-schema.md), separating current scope from future direction. |
+| `ARCHITECTURE.md` | Component relationships, data ownership, or boundaries need orientation. | [Responsibilities, paths, flows, constraints, and decision links](references/architecture-schema.md). |
+| `DESIGN.md` | A UI needs shared visual or interaction guidance. | Design principles in the applicable [visual format](references/design-schema.md), linking canonical tokens and components. Preserve existing system-design ownership. |
 | `CONTRIBUTING.md` | Contributors need a shared development and review workflow. | Confirmed setup, contribution expectations, and verification, linking existing guidance. |
 | `SECURITY.md` or `SUPPORT.md` | Users need a supported reporting or help route. | Actual channels, supported scope, and agreed expectations. |
 | `CODE_OF_CONDUCT.md` | A community needs agreed participation and reporting rules. | The maintainer's chosen policy and reporting process. |
 | `CHANGELOG.md` | Users need a maintained change history not already owned by release notes. | Relevant release changes and migration links. |
 
-For other root Markdown, follow [additional-document guidance](references/document-schemas.md#other-root-markdown).
+For other root Markdown, follow [additional-document guidance](references/document-schemas.md#other-markdown).
 Defer files with no present use unless preparation is requested. Omit empty templates and leave
 unsupported policies or license choices for the user to decide.
 
 Keep `AGENTS.md` to a handful of repo-specific instructions under the
-[minimal guidance](references/document-schemas.md#agentsmd). Remove unnecessary instructions
-instead of moving them into new files or mandatory reading lists.
+[minimal guidance](references/agents-schema.md). Remove unnecessary instructions
+instead of moving them into new files or mandatory reading lists; an agent procedure becomes a
+one-page repo skill.
 
 Do not inject Woostack boilerplate during adoption. If the user wants a skill-use preference
 documented, one sentence is enough: "Use relevant Woostack skills when available."

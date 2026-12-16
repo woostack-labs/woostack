@@ -19,6 +19,15 @@
       ]
     },
     {
+      "source": "references/documentation-writing.md",
+      "consumers": [
+        "woostack-execute",
+        "woostack-orchestrate",
+        "woostack-init",
+        "woostack-whiteboard"
+      ]
+    },
+    {
       "source": "references/documentation.md",
       "consumers": [
         "woostack-execute",
