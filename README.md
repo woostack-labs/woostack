@@ -80,14 +80,15 @@ Init inspects existing guidance, then asks about the project's audience, current
 availability, intended stack, direction, and commitments. It recommends a small set of root Markdown
 files with a reason for each addition. Small topics can stay in existing documents, and future
 choices can remain undecided. You can limit the request to one document or ask for drafts without
-writes. Init keeps `AGENTS.md` to [non-obvious repository instructions](skills/woostack-init/references/document-schemas.md#agentsmd)
+writes. Init keeps `AGENTS.md` to [non-obvious repository instructions](skills/woostack-init/references/agents-schema.md)
 and removes generic advice, duplicated documentation, and stale rules. It adds no Woostack
 boilerplate by default; a short skill-use preference is optional.
 
 Selected files follow the applicable [document formats](skills/woostack-init/references/document-schemas.md),
 including the product record, visual design specification, and operational agent guidance.
-Existing documents keep their authority; an additional root overview is useful only when it helps
-readers find and understand that guidance.
+Each document is one page (4 KB at most) and links to facts other files already own instead of
+restating them. Existing documents keep their authority; an additional root overview is useful
+only when it helps readers find and understand that guidance.
 
 Document authoring needs no Woostack configuration or GitHub access. Init does not scaffold an
 application, handle credentials, or create issues, branches, commits, or PRs. See
