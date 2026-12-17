@@ -1,37 +1,42 @@
 # AI-tell checklist
 
 Read while building and reviewing. Models drift to the most common design choices in their training
-data, so generated pages share the same habits. Each tell below has what to do instead and how it
-is checked: **fail** means the tells check fails the build, **count** means it reports a count to
-review, and **review** means a person checks it.
+data, so generated pages share the same habits. Each tell has what to do instead and its check:
+**fail** fails the tells check, **count** reports a count to review, **review** is for a person.
 
 | Tell | Instead | Check |
 | --- | --- | --- |
-| An arrow on every button | Let the label say what happens; keep an arrow only where it means "go elsewhere". | count `arrowActions` |
-| Eyebrow labels and tracked capitals above headings | Let the heading carry the section; use sentence case. | fail `trackedCapitals`, count `labelsAboveHeadings` |
-| A pill above the headline ("Now in beta") | Put news in the sentence under the headline, or leave it out. | count `labelsAboveHeadings`, review |
-| `·` separators | Use line breaks, commas, or separate elements. | fail `middotSeparators` |
-| Sparkle icons and pulsing status dots | Show the product doing the thing; use status only for real status. | count `sparkles`, `pulsingDots` |
-| Bold display type | A display weight of 600 or less with size contrast doing the work. | fail `boldDisplayHeadings` (h1 and h2 at 700 or more, including the browser default) |
-| One italic serif word in a heading | Keep the heading in one voice. | count `italicHeadingWords` |
-| Cream or beige background by default | Use the project's surface token; pick a tint only from the direction's world. | count `creamBackground` |
+| An arrow on every button | Let the label say what happens; keep an arrow only for "go elsewhere". | count `arrowActions` |
+| Eyebrow labels and tracked capitals | No tracked capitals; let the heading carry the section. A brand's untracked display capitals are fine. | fail `trackedCapitals`, count `labelsAboveHeadings` |
+| A pill above or beside a heading ("Coming soon") | Put news in the sentence under the heading, or leave it out. | count `labelsAboveHeadings`, review |
+| `·` separators | Line breaks, commas, or separate elements. | fail `middotSeparators` |
+| Sparkle icons and pulsing status dots | Show the product doing the thing; status only for real status. | count `sparkles`, `pulsingDots` |
+| Bold display type | Display weight 600 or less, with size contrast doing the work. | fail `boldDisplayHeadings` (h1, h2 at 700+, browser default included) |
+| One italic serif word or accent-coloured phrase in a heading | Keep the heading in one voice and colour. | count `italicHeadingWords`, review |
+| Cream or beige background by default | The project's surface token, or a tint from the direction's world. | count `creamBackground` |
 | Glow orbs and purple-to-blue gradients | Real material: product screens, photography, illustration. | count `glowEffects`, `purpleBlueGradients` |
-| Everything in cards, including three icon cards in a row | Vary the layout: a product shot, a list, a short paragraph. | review |
-| 01/02/03 section labels | Headings that say what the section is about. | count `sectionNumberLabels` |
-| Quotes with a coloured left border | A named person, their role, and a photo, set as a figure. | count `leftBorderQuotes` |
+| Everything in cards, three icon cards in a row | Vary the layout: a product shot, a list, a paragraph. | review |
+| 01/02/03 labels and 1-2-3 step circles | Headings and steps that say what they are; a plain list. | count `sectionNumberLabels`, `stepNumbers` |
+| Quotes or callouts with a coloured left border | A named person, role, and photo as a figure; plain text for notes. | count `leftBorderCallouts` |
 | Invented round stats | Real numbers with a source on the page, or no number. | fail `unsourcedStats` |
-| Scroll reveals on every section, or any on the hero | The hero is there on load. Reveal at most one or two moments that earn it. | fail above 3 `scrollReveals`, count `heroReveals` |
+| Scroll reveals on every section, or any on the hero | The hero is there on load; reveal one or two moments at most. | fail above 3 `scrollReveals`, count `heroReveals`, `possibleReveals` |
 | Tilt on hover | Plain hover and focus states from the project's components. | count `tiltOnHover` |
-| The words seamless, quiet, real, truly, and genuinely | Say the specific thing: what it does, how fast, for whom. | fail `bannedWords` |
+| The words seamless, quiet, truly, and genuinely | Say the specific thing: what it does, how fast, for whom. | fail `bannedWords` |
+| The word "real" | Keep it only where it is the specific word ("a real conversation" as opposed to typed tiles). | count `watchWords` |
 
 ## Using the counts
 
-Banned words match the standalone word only: hyphenated compounds such as "real-time" or
-"quiet-hours" are not flagged.
+A counted tell isn't always wrong: one arrow on a docs link is fine, arrows on six buttons are a
+pattern. Review each non-zero count against the direction; fix it or note why it stays. Words match
+standalone only, so "real-time" isn't flagged. `possibleReveals` counts generic props such as
+`data-reveal`, which may be scroll reveals or component props.
 
-A counted tell isn't always wrong. One arrow on a link to docs is fine; arrows on all six buttons are
-a pattern. Review each non-zero count against the direction and fix it or note why it stays.
+## Sample data and exclusions
 
-To exclude a region that isn't page copy, such as a product demo showing user content, add
-`data-tells-ignore` to it. Code in `pre`, `code`, `kbd`, and `samp` is already skipped. Mention every
-ignored region in the PR.
+- Sample figures and labels inside a drawn product demo aren't claims. Mark the demo
+  `data-tells-sample`; the stat and `·` checks skip it, everything else still applies. Mock-ups
+  marked `aria-hidden="true"` or labelled `aria-label="Sample …"` count as samples too, and runs of
+  `···` are skipped.
+- `data-tells-ignore` skips every check, for a region that isn't page copy, such as user content in
+  a demo. It never covers hero copy or claims. Mention each ignored region in the PR.
+- Code in `pre`, `code`, `kbd`, and `samp`, and screen-reader-only text, is already skipped.

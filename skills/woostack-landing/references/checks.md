@@ -17,53 +17,52 @@ on every PR that touches the landing page. Adoption is a change to the project a
 
 Lighthouse emulates a mid-range phone by default. Keep that default; it is the harder test.
 
+## Motion budget
+
+Checked in review, with reduced motion on and off:
+
+- The headline, sentence, and primary action are there on load, never animated in.
+- Animate only `transform` and `opacity`; nothing moves the layout.
+- Entrances and state changes take 400 ms or less. The signature moment finishes within about
+  3 s, or starts when the visitor acts, and never blocks input.
+- Every animation has a `prefers-reduced-motion` version that keeps the point without the movement.
+
 ## Adopt
 
-1. Copy `scripts/page.mjs`, `scripts/tells-check.mjs`, and `scripts/copy-check.mjs` into the project,
-   for example `scripts/landing/`. They need only Node.
+1. Copy the `.mjs` files in `scripts/` (not the tests or fixtures) into the project, for example
+   `scripts/landing/`. They need only Node.
 2. Copy `templates/lighthouserc.json.template` to `lighthouserc.json` and
-   `templates/landing-checks.yml.template` to the CI workflow folder without the `.template`
-   suffix. Replace each `{{TOKEN}}`; `${{ ... }}` are CI expressions and stay.
-3. Add the accessibility scan and screenshots below with the project's existing browser tooling.
+   `templates/landing-checks.yml.template` to the CI workflow folder without `.template`.
+   Replace each `{{TOKEN}}`; `${{ ... }}` are CI expressions and stay.
+3. Add the accessibility scan and screenshots below with the project's browser tooling.
 4. Open a PR, confirm the checks run, and fix or record any failures.
 
 | Token | Value |
 | --- | --- |
 | `{{RUNNER}}` | The runner label the repository's other workflows use. |
-| `{{SETUP_STEPS}}` | Checkout, toolchain, and install steps copied from the existing CI workflow, with its pinned action versions. |
+| `{{SETUP_STEPS}}` | Checkout, toolchain, and install steps from the existing CI workflow, with its pinned actions. |
 | `{{BUILD_COMMAND}}` | The command that builds the static page. |
-| `{{BUILD_DIR}}`, `{{PAGE_FILE}}`, `{{PAGE_PATH}}` | The build output folder, the page's HTML file inside it, and its URL path. |
+| `{{BUILD_DIR}}`, `{{PAGE_FILE}}`, `{{PAGE_PATH}}` | The build folder, the page's HTML file in it, and its URL path. |
 | `{{CHECKS_DIR}}` | Where the scripts were copied. |
-| `{{PACKAGE_EXEC}}`, `{{LHCI_VERSION}}` | The package runner the repository uses and a pinned current `@lhci/cli` version. |
+| `{{PACKAGE_EXEC}}`, `{{LHCI_VERSION}}` | The repository's package runner and a pinned current `@lhci/cli` version. |
 | `{{A11Y_COMMAND}}` | The accessibility scan command. |
-| `{{UPLOAD_ARTIFACT_ACTION}}` | The artifact upload action, pinned like the repository's others. |
+| `{{UPLOAD_ARTIFACT_ACTION}}` | The artifact upload action, pinned like the others. |
 | `{{LANDING_SOURCE_GLOB}}` | Paths that change the page. |
 
-For a server-rendered page, replace `staticDistDir` with `startServerCommand` and full `url`
-values in `lighthouserc.json`. Reports stay in the job's files; don't upload them to public storage.
+Run Lighthouse locally after a build with `npx @lhci/cli@<version> autorun --config=lighthouserc.json`.
+For a server-rendered or live page, replace `staticDistDir` with full `url` values (and
+`startServerCommand` if needed). Keep reports in the job's files, not public storage.
 
-## Tells check on a client-rendered page
-
-The scripts read built HTML and its local stylesheets. If the page renders in the browser,
-prerender it, or save the rendered HTML from the browser and run the check on that file. A page with
-under 20 words of text fails with a hint to do this.
+The scripts read built HTML and its local stylesheets. For a page rendered in the browser,
+prerender it or save the rendered HTML and check that file; under 20 words of text fails.
 
 ## Accessibility scan
 
-Run axe or an equivalent against the built page with the project's browser test tool, such as an
-axe integration for its end-to-end runner, or a command-line axe runner against a local server.
-Fail on serious and critical violations. Lighthouse's accessibility score covers only part of this.
+Run axe or an equivalent against the built page with the project's browser test tool or a
+command-line axe runner. Fail on serious and critical violations; Lighthouse covers only part.
 
 ## Screenshots
 
-Capture the first screen and the full page at these sizes and attach them to the PR:
-
-| Width | Height |
-| --- | --- |
-| 390 | 844 |
-| 768 | 1024 |
-| 1280 | 800 |
-| 1920 | 1080 |
-
-Add dark mode and reduced motion when the page supports them. The 390 and 1280 first screens must
-show the headline, the sentence, and the primary action.
+Capture the first screen and the full page at 390 × 844, 768 × 1024, 1280 × 800, and
+1920 × 1080, and attach them to the PR. Add dark mode and reduced motion when the page supports
+them. The 390 and 1280 first screens must show the headline, the sentence, and the primary action.

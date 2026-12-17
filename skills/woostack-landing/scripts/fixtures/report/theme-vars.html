@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- A theme-scoped custom property must not leak to the whole page. -->
+    <style>
+      :root {
+        --heading-weight: 600;
+      }
+      [data-board-theme="puddle"] {
+        --heading-weight: 700;
+      }
+      h1,
+      h2 {
+        font-weight: var(--heading-weight);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Send a card that arrives by hand</h1>
+    <p>
+      Plan your week in one place. Log a meal or a workout and see the day at a glance. It takes a
+      minute each night.
+    </p>
+    <h2>Pick a board</h2>
+    <div data-board-theme="puddle"><h2>The puddle board</h2></div>
+  </body>
+</html>

@@ -8,7 +8,7 @@ defaults, not guarantees.
 | --- | --- |
 | The headline, one sentence, and the primary action are visible without scrolling at 1280 × 800 and 390 × 844. | Screenshots at both sizes; nothing important below the fold line. |
 | The page has one primary action. Secondary links are few and quieter. | The tells check reports `actions` and `actionTargets`; review that one target dominates. |
-| Copy targets reading grade 5 to 7. | `copy-check.mjs` fails above grade 7 by default. |
+| Copy reads at grade 7 or below. | `copy-check.mjs` fails above grade 7 by default. |
 | Every number has a source on the page. | The tells check fails on unsourced stats. |
 | Colours, type, spacing, and radii come from the project's tokens. | Review the diff for raw values; reuse existing components. |
 | Every animation has a `prefers-reduced-motion` fallback. | Emulate reduced motion and look at the page; search the CSS for animations outside a motion query. |
@@ -32,7 +32,8 @@ Mark a sourced number so the check and the reader can both see it:
 - add `data-source="<where it came from>"` to the number's element and show that source nearby.
 
 Prices, dates, and plain counts such as "12 seats" are not flagged. Percentages, multipliers
-(`3x`), `+` counts, `K`/`M`/`B` suffixes, and grouped thousands are.
+(`3x`), `+` counts, `K`/`M`/`B` suffixes, and grouped thousands are. Sample figures in a drawn
+product demo aren't claims: mark the demo `data-tells-sample` (see [AI tells](ai-tells.md)).
 
 ## Performance
 

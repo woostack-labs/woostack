@@ -7,8 +7,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { checkPage } from "./tells-check.mjs";
-import { bannedWords, checkCopy, readingGrade } from "./copy-check.mjs";
-import { colorsIn, parseHtml, textOf } from "./page.mjs";
+import { bannedWords, checkCopy, readingGrade, WATCH_WORDS } from "./copy-check.mjs";
+import { parseHtml, textOf } from "./html.mjs";
+import { colorsIn } from "./values.mjs";
 
 const run = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -38,7 +39,8 @@ async function page(t, body, css = "") {
 
 test("seeded fixture fails on every hard tell and counts the soft ones", async () => {
   const result = await checkPage(fixture("seeded.html"));
-  assert.equal(result.hard.bannedWords, 5);
+  assert.equal(result.hard.bannedWords, 4);
+  assert.equal(result.counted.watchWords, 1);
   assert.equal(result.hard.middotSeparators, 4);
   assert.deepEqual(result.stats, ["10x", "99.9%", "10,000+"]);
   assert.equal(result.hard.trackedCapitals, 2);
@@ -52,7 +54,7 @@ test("seeded fixture fails on every hard tell and counts the soft ones", async (
     "glowEffects",
     "purpleBlueGradients",
     "creamBackground",
-    "leftBorderQuotes",
+    "leftBorderCallouts",
     "tiltOnHover",
     "heroReveals",
   ]) {
@@ -140,9 +142,10 @@ test("display weight follows the cascade, utilities and the browser default", as
 
 test("scroll reveals above the limit fail, hidden or ignored regions are skipped", async (t) => {
   const reveals =
-    '<div data-aos="fade"></div><div class="reveal"></div><div class="v"></div><div data-reveal></div>';
+    '<div data-aos="fade"></div><div class="reveal"></div><div class="v"></div><div data-sal></div><div data-reveal="clip"></div>';
   const result = await page(t, reveals, ".v{animation-timeline:view()}");
   assert.equal(result.hard.scrollReveals, 4);
+  assert.equal(result.counted.possibleReveals, 1);
   assert.ok(result.failures.some((f) => f.startsWith("scrollReveals")));
   const ignored = await page(
     t,
@@ -167,13 +170,9 @@ test("a near-empty client-rendered shell fails instead of passing silently", asy
 });
 
 test("copy helpers: banned words, reading grade and colour parsing", () => {
-  assert.deepEqual(bannedWords(["Seamless sync, really quietly. Real talk, truly genuinely."]), {
-    seamless: 1,
-    quietly: 1,
-    real: 1,
-    truly: 1,
-    genuinely: 1,
-  });
+  const copy = ["Seamless sync, really quietly. Real talk, truly genuinely."];
+  assert.deepEqual(bannedWords(copy), { seamless: 1, quietly: 1, truly: 1, genuinely: 1 });
+  assert.deepEqual(bannedWords(copy, WATCH_WORDS), { real: 1 });
   assert.equal(readingGrade(["Too short."]).grade, null);
   const dense = Array(5)
     .fill(
@@ -240,20 +239,19 @@ test("a missing input is a usage error, not a crash", async () => {
 });
 
 test("banned words match standalone words, not hyphenated compounds", async (t) => {
-  assert.deepEqual(
-    bannedWords([
-      "Sync in real-time. Real-world data, near-real-time charts, quiet-hours mode, seamless-looking UI, truly-local storage.",
-    ]),
-    {},
-  );
-  assert.deepEqual(bannedWords(["It is real. Real, not fake: (real) — “real”. Truly quiet."]), {
-    real: 4,
-    truly: 1,
-    quiet: 1,
-  });
+  const compounds = [
+    "Sync in real-time. Real-world data, near-real-time charts, quiet-hours mode, seamless-looking UI, truly-local storage.",
+  ];
+  assert.deepEqual(bannedWords(compounds), {});
+  assert.deepEqual(bannedWords(compounds, WATCH_WORDS), {});
+  const mixed = ["It is real. Real, not fake: (real) — “real”. Truly quiet."];
+  assert.deepEqual(bannedWords(mixed), { truly: 1, quiet: 1 });
+  assert.deepEqual(bannedWords(mixed, WATCH_WORDS), { real: 4 });
   assert.deepEqual(bannedWords(["realtime, unreal, surreal, quietude, really"]), {});
   const compound = await page(t, "<p>Sync your plan in real-time with real-world weather.</p>");
   assert.equal(compound.hard.bannedWords, 0);
-  const standalone = await page(t, "<p>Your plan is real.</p>");
+  assert.equal(compound.counted.watchWords, 0);
+  const standalone = await page(t, "<p>Your plan is real. It is truly yours.</p>");
   assert.equal(standalone.hard.bannedWords, 1);
+  assert.equal(standalone.counted.watchWords, 1);
 });

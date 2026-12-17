@@ -15,7 +15,8 @@ can help with directions; treat it as optional and continue without it.
 The request sets the scope: a brief, directions, a build, a review, check adoption, or a
 measurement plan. Briefs, directions, and reviews are read-only on the project. Building or adopting
 checks needs a request to change the project; commits, PRs, and deploys need their own request.
-The owner picks the direction and makes the final taste call. Never invent a fact: a missing
+The owner picks the direction and makes the final taste call. If the owner is unavailable, recommend
+a direction, record it as unapproved, and continue only if the request allows. Never invent a fact: a missing
 number, quote, logo, or screenshot stays absent and is listed as missing.
 
 ## Steps
@@ -23,8 +24,8 @@ number, quote, logo, or screenshot stays absent and is listed as missing.
 1. **Brief.** Write the brief before any design: the one action, the audience, where they arrive
    from, the real material, what is missing, and the success measure. See [brief](references/brief.md).
 2. **Make it memorable.** Build a reference board, draw two or three directions from the audience's
-   world with at least one ambitious option, plan one signature moment, and run a desirability
-   test. Stop for the owner's pick. See [make it memorable](references/memorable.md).
+   world with at least one ambitious option, plan one signature moment, and run the desirability
+   test on the directions. Stop for the owner's pick. See [make it memorable](references/memorable.md).
 3. **Build.** Follow the [build rules](references/build-rules.md) and avoid the
    [AI tells](references/ai-tells.md). Use the project's tokens and components.
 4. **Check.** Run the tells and copy checks, Lighthouse budgets, an accessibility scan, and
@@ -47,7 +48,7 @@ source:
 ```sh
 node scripts/tells-check.mjs dist/index.html   # tells, banned words, reading grade
 node scripts/copy-check.mjs copy.md            # copy only, before or after the build
-node --test scripts/tells-check.test.mjs        # self-test on the seeded and clean fixtures
+node --test scripts/*.test.mjs                 # self-test on the fixtures
 ```
 
 Exit code 0 passes, 1 fails, and 2 is a usage error. [Checks](references/checks.md) explains how

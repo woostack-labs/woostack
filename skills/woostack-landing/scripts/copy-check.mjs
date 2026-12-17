@@ -5,12 +5,19 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseHtml } from "./page.mjs";
+import { parseHtml } from "./html.mjs";
 
 // Standalone words only: a hyphenated compound such as "real-time" or "quiet-hours" is a
 // different word, so a hyphen next to a letter on either side doesn't count as a boundary.
-export const BANNED_WORDS =
-  /(?<![\p{L}\p{N}_]|[\p{L}\p{N}][-\u2010\u2011])(seamless(?:ly)?|quiet(?:ly)?|real|truly|genuinely)(?![\p{L}\p{N}_]|[-\u2010\u2011][\p{L}\p{N}])/giu;
+const standalone = (words) =>
+  new RegExp(
+    `(?<![\\p{L}\\p{N}_]|[\\p{L}\\p{N}][-\\u2010\\u2011])(${words})(?![\\p{L}\\p{N}_]|[-\\u2010\\u2011][\\p{L}\\p{N}])`,
+    "giu",
+  );
+/** Filler words that fail the check. */
+export const BANNED_WORDS = standalone("seamless(?:ly)?|quiet(?:ly)?|truly|genuinely");
+/** Words that are often filler but sometimes the specific word ("a real conversation"): counted. */
+export const WATCH_WORDS = standalone("real");
 export const DEFAULT_MAX_GRADE = 7;
 const MIN_WORDS_FOR_GRADE = 30;
 
@@ -29,17 +36,26 @@ export function isSkipped(el) {
     SKIP.has(el.tag) ||
     "hidden" in el.attrs ||
     "data-tells-ignore" in el.attrs ||
+    el.classes.some((c) =>
+      /^(sr-only|visually-hidden|visuallyhidden|screen-reader-text)$/.test(c),
+    ) ||
     /display\s*:\s*none/i.test(el.attrs.style ?? "")
   );
 }
 
-/** Visible body copy as one segment per block (headings, paragraphs, list items, buttons). */
-export function copySegments(tree) {
+/**
+ * Visible copy as one { text, el } segment per block (headings, paragraphs, list items,
+ * buttons), so a figure split across inline elements, such as <span>23</span>%, stays whole.
+ * `skipSample` also leaves out sample data in product demos: `data-tells-sample` regions,
+ * decorative mock-ups marked `aria-hidden="true"`, and regions labelled "Sample …".
+ */
+export function blockSegments(tree, { skipSample = false } = {}) {
   const segments = [];
   let buffer = "";
+  let owner = tree;
   const flush = () => {
     const text = buffer.replace(/\s+/g, " ").trim();
-    if (text) segments.push(text);
+    if (text) segments.push({ text, el: owner });
     buffer = "";
   };
   const visit = (node) => {
@@ -48,23 +64,36 @@ export function copySegments(tree) {
         buffer += child.text;
         continue;
       }
-      if (isSkipped(child)) continue;
+      if (isSkipped(child) || (skipSample && isSample(child))) continue;
       if (child.tag === "img" && child.attrs.alt) {
         flush();
         buffer = child.attrs.alt;
         flush();
         continue;
       }
-      const block = BLOCK.has(child.tag);
-      if (block) flush();
+      if (!BLOCK.has(child.tag)) {
+        visit(child);
+        continue;
+      }
+      flush();
+      const previous = owner;
+      owner = child;
       visit(child);
-      if (block) flush();
+      flush();
+      owner = previous;
     }
   };
   visit(tree);
   flush();
   return segments;
 }
+
+export const isSample = (el) =>
+  "data-tells-sample" in el.attrs ||
+  el.attrs["aria-hidden"] === "true" ||
+  /^\s*(sample|example|illustrative|demo)\b/i.test(el.attrs["aria-label"] ?? "");
+
+export const copySegments = (tree) => blockSegments(tree).map((s) => s.text);
 
 export function syllables(word) {
   const w = word.toLowerCase().replace(/[^a-z]/g, "");
@@ -96,10 +125,10 @@ export function readingGrade(segments) {
   return { grade: Math.round(grade * 10) / 10, words, sentences };
 }
 
-export function bannedWords(segments) {
+export function bannedWords(segments, pattern = BANNED_WORDS) {
   const found = {};
   for (const segment of segments) {
-    for (const m of segment.matchAll(BANNED_WORDS)) {
+    for (const m of segment.matchAll(pattern)) {
       const word = m[1].toLowerCase();
       found[word] = (found[word] ?? 0) + 1;
     }
@@ -110,6 +139,7 @@ export function bannedWords(segments) {
 export function checkCopy(segments, { maxGrade = DEFAULT_MAX_GRADE } = {}) {
   const reading = readingGrade(segments);
   const banned = bannedWords(segments);
+  const watch = bannedWords(segments, WATCH_WORDS);
   const failures = [];
   const bannedCount = Object.values(banned).reduce((a, b) => a + b, 0);
   if (bannedCount) {
@@ -121,7 +151,8 @@ export function checkCopy(segments, { maxGrade = DEFAULT_MAX_GRADE } = {}) {
   if (reading.grade !== null && reading.grade > maxGrade) {
     failures.push(`reading grade ${reading.grade} is above ${maxGrade}`);
   }
-  return { reading, banned, bannedCount, failures };
+  const watchCount = Object.values(watch).reduce((a, b) => a + b, 0);
+  return { reading, banned, bannedCount, watch, watchCount, failures };
 }
 
 export async function copyFromFile(file) {
@@ -198,8 +229,10 @@ async function main() {
   else {
     for (const r of results) {
       console.log(
-        `${path.basename(r.file)}: reading grade ${r.reading.grade ?? "n/a (under 30 words)"}, banned words ${r.bannedCount}`,
+        `${path.basename(r.file)}: reading grade ${r.reading.grade ?? "n/a (under 30 words)"}, banned words ${r.bannedCount}, watch words ${r.watchCount}`,
       );
+      for (const [w, n] of Object.entries(r.watch))
+        console.log(`  REVIEW "${w}" ×${n}: keep it only where it is the specific word`);
       for (const f of r.failures) console.log(`  FAIL ${f}`);
     }
     console.log(failed ? "copy-check: failed" : "copy-check: passed");

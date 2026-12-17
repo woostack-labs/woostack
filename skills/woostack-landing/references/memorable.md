@@ -33,7 +33,7 @@ does the core thing and sees or hears the result, such as typing a sentence and 
 appear. Otherwise use one choreographed moment that explains the product.
 
 - Prototype it first, on its own, before building it into the page.
-- Build it within the speed and motion budgets in [checks](checks.md).
+- Build it within the speed and [motion budgets](checks.md#motion-budget).
 - Give it a `prefers-reduced-motion` version that still makes the point.
 - The page is complete without scripting: the headline, promise, and action work if the script
   never loads.
@@ -51,7 +51,8 @@ motion, and press, hover, and focus states at every screenshot size: 390, 768, 1
 
 ## 7. Desirability test
 
-Show the directions, or later the built page, to about five people from the audience. Ask:
+It runs twice: once on the directions, before the owner's pick, and again on the built page during
+[review](review.md). Each time, show it to about five people from the audience and ask:
 
 1. Which of these feels made for you? Why?
 2. Give three words that describe it.
