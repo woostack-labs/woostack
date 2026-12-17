@@ -7,7 +7,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseHtml } from "./page.mjs";
 
-export const BANNED_WORDS = /\b(seamless(?:ly)?|quiet(?:ly)?|real|truly|genuinely)\b/gi;
+// Standalone words only: a hyphenated compound such as "real-time" or "quiet-hours" is a
+// different word, so a hyphen next to a letter on either side doesn't count as a boundary.
+export const BANNED_WORDS =
+  /(?<![\p{L}\p{N}_]|[\p{L}\p{N}][-\u2010\u2011])(seamless(?:ly)?|quiet(?:ly)?|real|truly|genuinely)(?![\p{L}\p{N}_]|[-\u2010\u2011][\p{L}\p{N}])/giu;
 export const DEFAULT_MAX_GRADE = 7;
 const MIN_WORDS_FOR_GRADE = 30;
 
@@ -140,17 +143,40 @@ export function parseArgs(argv, flags) {
   for (let k = 0; k < argv.length; k++) {
     const arg = argv[k];
     if (arg === "--json") options.json = true;
-    else if (flags.includes(arg))
-      options[arg.slice(2).replace(/-(\w)/g, (_, c) => c.toUpperCase())] = argv[++k];
-    else if (arg.startsWith("--")) throw new Error(`unknown option ${arg}`);
+    else if (flags.includes(arg)) {
+      const value = argv[++k];
+      if (value === undefined || value.startsWith("--")) throw new Error(`${arg} needs a value`);
+      options[arg.slice(2).replace(/-(\w)/g, (_, c) => c.toUpperCase())] = value;
+    } else if (arg.startsWith("--")) throw new Error(`unknown option ${arg}`);
     else options.files.push(arg);
   }
   if (!options.files.length) throw new Error("no input file");
   if (options.maxGrade !== undefined) {
+    if (!/^\d+(?:\.\d+)?$/.test(options.maxGrade))
+      throw new Error("--max-grade needs a non-negative number");
     options.maxGrade = Number(options.maxGrade);
-    if (!Number.isFinite(options.maxGrade)) throw new Error("--max-grade needs a number");
+  }
+  if (options.maxReveals !== undefined) {
+    if (!/^\d+$/.test(options.maxReveals))
+      throw new Error("--max-reveals needs a non-negative whole number");
+    options.maxReveals = Number(options.maxReveals);
   }
   return options;
+}
+
+/** Exit 2 with usage when an input can't be read, instead of a stack trace and exit 1. */
+export async function readInputs(name, files, read) {
+  const results = [];
+  for (const file of files) {
+    try {
+      results.push(await read(file));
+    } catch (error) {
+      if (!["ENOENT", "EISDIR", "ENOTDIR", "EACCES"].includes(error.code)) throw error;
+      console.error(`${name}: cannot read ${file} (${error.code})`);
+      process.exit(2);
+    }
+  }
+  return results;
 }
 
 async function main() {
@@ -163,13 +189,11 @@ async function main() {
     );
     process.exit(2);
   }
-  let failed = false;
-  const results = [];
-  for (const file of options.files) {
-    const result = checkCopy(await copyFromFile(file), options);
-    failed ||= result.failures.length > 0;
-    results.push({ file, ...result });
-  }
+  const results = await readInputs("copy-check", options.files, async (file) => ({
+    file,
+    ...checkCopy(await copyFromFile(file), options),
+  }));
+  const failed = results.some((r) => r.failures.length > 0);
   if (options.json) console.log(JSON.stringify(results, null, 2));
   else {
     for (const r of results) {

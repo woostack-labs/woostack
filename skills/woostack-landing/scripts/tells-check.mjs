@@ -6,7 +6,14 @@
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkCopy, copySegments, isSkipped, parseArgs, DEFAULT_MAX_GRADE } from "./copy-check.mjs";
+import {
+  checkCopy,
+  copySegments,
+  isSkipped,
+  parseArgs,
+  readInputs,
+  DEFAULT_MAX_GRADE,
+} from "./copy-check.mjs";
 import {
   closest,
   colorsIn,
@@ -172,6 +179,8 @@ function gradientCount(values) {
 /** Analyse one built page. Returns counts, hard failures and the copy result. */
 export async function checkPage(file, options = {}) {
   const maxReveals = options.maxReveals ?? DEFAULT_MAX_REVEALS;
+  if (!Number.isInteger(maxReveals) || maxReveals < 0)
+    throw new TypeError("maxReveals must be a non-negative integer");
   const { tree, sheet, skipped } = await loadPage(file, { root: options.root });
   const body = descendants(tree).find((n) => n.tag === "body") ?? tree;
   const { own, style } = makeStyles(sheet);
@@ -360,7 +369,6 @@ async function main() {
   let options;
   try {
     options = parseArgs(process.argv.slice(2), ["--root", "--max-grade", "--max-reveals"]);
-    if (options.maxReveals !== undefined) options.maxReveals = Number(options.maxReveals);
     if (options.maxGrade === undefined) options.maxGrade = DEFAULT_MAX_GRADE;
   } catch (error) {
     console.error(
@@ -368,11 +376,10 @@ async function main() {
     );
     process.exit(2);
   }
-  const results = [];
-  for (const input of options.files) {
+  const results = await readInputs("tells-check", options.files, async (input) => {
     const { file, root } = await resolveInput(input);
-    results.push(await checkPage(file, { ...options, root: options.root ?? root }));
-  }
+    return checkPage(file, { ...options, root: options.root ?? root });
+  });
   console.log(
     options.json ? JSON.stringify(results, null, 2) : results.map(formatReport).join("\n\n"),
   );

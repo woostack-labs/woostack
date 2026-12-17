@@ -26,6 +26,9 @@ review, and **review** means a person checks it.
 
 ## Using the counts
 
+Banned words match the standalone word only: hyphenated compounds such as "real-time" or
+"quiet-hours" are not flagged.
+
 A counted tell isn't always wrong. One arrow on a link to docs is fine; arrows on all six buttons are
 a pattern. Review each non-zero count against the direction and fix it or note why it stays.
 

@@ -201,3 +201,59 @@ test("Lighthouse template carries the agreed budgets and no hard-coded runner", 
   assert.match(workflow, /runs-on: \{\{RUNNER\}\}/);
   assert.match(workflow, /tells-check\.mjs/);
 });
+
+test("--max-reveals and --max-grade accept only non-negative numbers; bad values are usage errors", async () => {
+  const seeded = fixture("seeded.html");
+  for (const bad of ["abc", "-1", "", "NaN", "2.5", "Infinity", "--json"]) {
+    const result = await cli("tells-check.mjs", [seeded, "--max-reveals", bad]);
+    assert.equal(result.code, 2, `--max-reveals ${JSON.stringify(bad)}`);
+    assert.match(result.stderr, /usage:/);
+  }
+  assert.equal((await cli("tells-check.mjs", [seeded, "--max-reveals"])).code, 2);
+  for (const bad of ["abc", "-3", "", "1e9"]) {
+    assert.equal((await cli("tells-check.mjs", [seeded, "--max-grade", bad])).code, 2);
+    assert.equal((await cli("copy-check.mjs", [seeded, "--max-grade", bad])).code, 2);
+  }
+  // A valid limit still applies: 0 fails the clean page's single reveal, 1 passes it.
+  const strict = await cli("tells-check.mjs", [
+    fixture("clean.html"),
+    "--max-reveals",
+    "0",
+    "--json",
+  ]);
+  assert.equal(strict.code, 1);
+  assert.match(JSON.parse(strict.stdout)[0].failures[0], /scrollReveals: 1 \(limit 0\)/);
+  assert.equal(
+    (await cli("tells-check.mjs", [fixture("clean.html"), "--max-reveals", "1"])).code,
+    0,
+  );
+  await assert.rejects(checkPage(fixture("clean.html"), { maxReveals: Number.NaN }), TypeError);
+});
+
+test("a missing input is a usage error, not a crash", async () => {
+  for (const script of ["tells-check.mjs", "copy-check.mjs"]) {
+    const result = await cli(script, [fixture("missing.html")]);
+    assert.equal(result.code, 2, script);
+    assert.match(result.stderr, /cannot read .*missing\.html \(ENOENT\)/);
+    assert.doesNotMatch(result.stderr, /at .*\.mjs:\d+/);
+  }
+});
+
+test("banned words match standalone words, not hyphenated compounds", async (t) => {
+  assert.deepEqual(
+    bannedWords([
+      "Sync in real-time. Real-world data, near-real-time charts, quiet-hours mode, seamless-looking UI, truly-local storage.",
+    ]),
+    {},
+  );
+  assert.deepEqual(bannedWords(["It is real. Real, not fake: (real) — “real”. Truly quiet."]), {
+    real: 4,
+    truly: 1,
+    quiet: 1,
+  });
+  assert.deepEqual(bannedWords(["realtime, unreal, surreal, quietude, really"]), {});
+  const compound = await page(t, "<p>Sync your plan in real-time with real-world weather.</p>");
+  assert.equal(compound.hard.bannedWords, 0);
+  const standalone = await page(t, "<p>Your plan is real.</p>");
+  assert.equal(standalone.hard.bannedWords, 1);
+});
