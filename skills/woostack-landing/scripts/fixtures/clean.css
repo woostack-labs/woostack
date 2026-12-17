@@ -1,0 +1,33 @@
+:root {
+  --surface: #ffffff;
+  --ink: #1d2329;
+  --accent: #2f6f4e;
+}
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+}
+h1,
+h2 {
+  font-weight: 500;
+}
+.label {
+  font-size: 0.875rem;
+  color: var(--accent);
+}
+.action {
+  background: var(--accent);
+  color: #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    animation: rise 400ms ease-out both;
+    animation-timeline: view();
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(8px);
+  }
+}

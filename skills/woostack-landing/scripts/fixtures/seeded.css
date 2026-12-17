@@ -1,0 +1,32 @@
+:root {
+  --cream: #f6f0e4;
+  --tracking: 0.18em;
+}
+body {
+  background: var(--cream);
+  font-family: Georgia, serif;
+}
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: var(--tracking);
+  font-size: 12px;
+}
+.orb {
+  position: absolute;
+  filter: blur(120px);
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+}
+blockquote {
+  border-left: 4px solid #8b5cf6;
+}
+.card:hover {
+  transform: perspective(800px) rotateX(4deg) rotateY(-6deg);
+}
+.dot {
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
