@@ -44,7 +44,9 @@ test("seeded fixture fails on every hard tell and counts the soft ones", async (
   assert.equal(result.hard.middotSeparators, 4);
   assert.deepEqual(result.stats, ["10x", "99.9%", "10,000+"]);
   assert.equal(result.hard.trackedCapitals, 2);
-  assert.equal(result.hard.boldDisplayHeadings, 3);
+  assert.equal(result.counted.boldDisplayHeadings, 3);
+  assert.equal(result.hard.boldDisplayHeadings, undefined);
+  assert.ok(!result.failures.some((f) => f.startsWith("boldDisplayHeadings")));
   assert.equal(result.hard.scrollReveals, 5);
   for (const key of [
     "arrowActions",
@@ -125,19 +127,19 @@ test("display weight follows the cascade, utilities and the browser default", as
     '<h1>One</h1><h2 class="t">Two</h2>',
     "h1,h2{font-weight:inherit} .t{font-weight:600}",
   );
-  assert.equal(light.hard.boldDisplayHeadings, 0);
+  assert.equal(light.counted.boldDisplayHeadings, 0);
   const heavy = await page(
     t,
     '<h1>One</h1><h2 class="font-semibold">Two</h2><h2 class="x">Three</h2>',
     ".x{font-weight:var(--w)} :root{--w:800}",
   );
-  assert.equal(heavy.hard.boldDisplayHeadings, 2);
+  assert.equal(heavy.counted.boldDisplayHeadings, 2);
   const tierWins = await page(
     t,
     '<h1 class="title">One</h1>',
     ".title{font-weight:500} h1{font-weight:700}",
   );
-  assert.equal(tierWins.hard.boldDisplayHeadings, 0);
+  assert.equal(tierWins.counted.boldDisplayHeadings, 0);
 });
 
 test("scroll reveals above the limit fail, hidden or ignored regions are skipped", async (t) => {

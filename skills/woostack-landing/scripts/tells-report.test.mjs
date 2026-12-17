@@ -28,8 +28,9 @@ async function page(t, body, css = "", bodyAttrs = "") {
 
 test("false positive: theme-scoped custom properties stay in their theme", async () => {
   const result = await report("theme-vars.html");
-  assert.equal(result.hard.boldDisplayHeadings, 1);
+  assert.equal(result.counted.boldDisplayHeadings, 1);
   assert.deepEqual(result.examples.boldDisplayHeadings, ["h2 700: The puddle board"]);
+  assert.deepEqual(result.failures, []);
 });
 
 test("false positive: a data-reveal component prop is counted, not failed", async () => {
@@ -43,7 +44,7 @@ test("false positive: a data-reveal component prop is counted, not failed", asyn
 test("false positive: descendant selectors and 'typing' animations", async () => {
   const result = await report("typing-dots.html");
   assert.deepEqual(result.failures, []);
-  assert.equal(result.hard.boldDisplayHeadings, 0);
+  assert.equal(result.counted.boldDisplayHeadings, 0);
   assert.equal(result.counted.pulsingDots, 1);
 });
 
@@ -180,5 +181,5 @@ test("pages with out-of-range escapes check without throwing", async (t) => {
     "<p>&#x110000; and &#xD800; stay text.</p>",
     ".a\\ffffff{font-weight:700}",
   );
-  assert.equal(result.hard.boldDisplayHeadings, 0);
+  assert.equal(result.counted.boldDisplayHeadings, 0);
 });

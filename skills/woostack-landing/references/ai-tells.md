@@ -11,7 +11,7 @@ data, so generated pages share the same habits. Each tell has what to do instead
 | A pill above or beside a heading ("Coming soon") | Put news in the sentence under the heading, or leave it out. | count `labelsAboveHeadings`, review |
 | `·` separators | Line breaks, commas, or separate elements. | fail `middotSeparators` |
 | Sparkle icons and pulsing status dots | Show the product doing the thing; status only for real status. | count `sparkles`, `pulsingDots` |
-| Bold display type | Display weight 600 or less, with size contrast doing the work. | fail `boldDisplayHeadings` (h1, h2 at 700+, browser default included) |
+| Display weight 700 or heavier | Review whether size contrast could do the work; a deliberate brand weight chosen for legibility is fine. | count `boldDisplayHeadings` (h1, h2, browser default included) |
 | One italic serif word or accent-coloured phrase in a heading | Keep the heading in one voice and colour. | count `italicHeadingWords`, review |
 | Cream or beige background by default | The project's surface token, or a tint from the direction's world. | count `creamBackground` |
 | Glow orbs and purple-to-blue gradients | Real material: product screens, photography, illustration. | count `glowEffects`, `purpleBlueGradients` |

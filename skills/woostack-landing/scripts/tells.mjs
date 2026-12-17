@@ -186,10 +186,10 @@ export async function checkPage(file, options = {}) {
     middotSeparators: middots,
     unsourcedStats: stats.length,
     trackedCapitals: tracked.length,
-    boldDisplayHeadings: bold.length,
     scrollReveals: reveals.length,
   };
   const counted = {
+    boldDisplayHeadings: bold.length,
     actions: actions.length,
     actionTargets: new Set(actions.map((a) => a.attrs.href ?? `button:${textOf(a).trim()}`)).size,
     arrowActions: actions.filter(
@@ -251,13 +251,7 @@ export async function checkPage(file, options = {}) {
     failures.push(
       `only ${words} words of visible text; check the prerendered page, not a client-rendered shell`,
     );
-  for (const key of [
-    "bannedWords",
-    "middotSeparators",
-    "unsourcedStats",
-    "trackedCapitals",
-    "boldDisplayHeadings",
-  ]) {
+  for (const key of ["bannedWords", "middotSeparators", "unsourcedStats", "trackedCapitals"]) {
     if (hard[key] > 0) failures.push(`${key}: ${hard[key]}`);
   }
   if (hard.scrollReveals > maxReveals)

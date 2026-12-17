@@ -20,12 +20,17 @@ export function formatReport(result) {
     lines.push(`  ${key.padEnd(22)} ${value}`);
   if (result.stats.length)
     lines.push(`  unsourced: ${result.stats.map((s) => JSON.stringify(s)).join(", ")}`);
-  for (const [key, list] of Object.entries(result.examples))
-    lines.push(`  ${key} e.g.: ${list.map((s) => JSON.stringify(s)).join(", ")}`);
+  const examples = (group) => {
+    for (const [key, list] of Object.entries(result.examples))
+      if (key in group)
+        lines.push(`  ${key} e.g.: ${list.map((s) => JSON.stringify(s)).join(", ")}`);
+  };
+  examples(result.hard);
   lines.push(`  ${"readingGrade".padEnd(22)} ${result.copy.grade ?? "n/a (under 30 words)"}`);
   lines.push("Counted tells (review against the checklist):");
   for (const [key, value] of Object.entries(result.counted))
     lines.push(`  ${key.padEnd(22)} ${value}`);
+  examples(result.counted);
   if (result.skipped.length)
     lines.push(`Not loaded (remote or missing stylesheets): ${result.skipped.join(", ")}`);
   for (const f of result.failures) lines.push(`FAIL ${f}`);
