@@ -2,7 +2,7 @@
 // @media, @supports and @layer blocks, CSS nesting, and full selectors (descendant,
 // child and sibling combinators, attributes, :is/:where/:not), evaluated for a light,
 // full-motion 1280 x 800 screen.
-import { isEl } from "./html.mjs";
+import { codePoint, isEl } from "./html.mjs";
 
 export const VIEWPORT = { width: 1280, height: 800 };
 const UNLAYERED = 1e6;
@@ -198,10 +198,13 @@ export function parseCss(css, sheet = newSheet()) {
 
 // ---- Selectors -----------------------------------------------------------
 
-const IDENT = /^-?(?:\\.|[\w-]|[\u0080-\uffff])+/;
-const unescape = (text) =>
+// A hex escape takes up to six digits and one following whitespace, which is part of it.
+const ESCAPE = /^\\(?:[0-9a-f]{1,6}\s?|[^])/i;
+const IDENT = /^-?(?:\\[0-9a-f]{1,6}\s?|\\.|[\w-]|[\u0080-\uffff])+/i;
+/** Resolve CSS escapes: hex escapes become code points (invalid ones U+FFFD), others the character. */
+export const unescape = (text) =>
   text.replace(/\\([0-9a-f]{1,6}\s?|.)/gi, (_, c) =>
-    /^[0-9a-f]+\s?$/i.test(c) && c.length > 1 ? String.fromCodePoint(parseInt(c, 16)) : c,
+    /^[0-9a-f]/i.test(c) ? codePoint(parseInt(c, 16)) : c,
   );
 
 function parseCompound(text) {
@@ -302,7 +305,7 @@ export function parseSelector(raw) {
   while (k < raw.length) {
     const ch = raw[k];
     if (ch === "(" || ch === "[") k += scanBracket(raw.slice(k)) + 1;
-    else if (ch === "\\") k += 2;
+    else if (ch === "\\") k += ESCAPE.exec(raw.slice(k))?.[0].length ?? 1;
     else if (/[\s>+~]/.test(ch)) {
       flush(k);
       while (k < raw.length && /[\s>+~]/.test(raw[k])) {

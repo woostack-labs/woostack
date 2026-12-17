@@ -6,6 +6,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseCss, unescape } from "./css.mjs";
+import { decodeEntities } from "./html.mjs";
 import { checkPage } from "./tells.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -147,4 +149,36 @@ test("tracked capitals: theme-scoped tracking and inherited caps", async (t) => 
     css,
   );
   assert.deepEqual(result.examples.trackedCapitals, ["Brand label", "tracked"]);
+});
+
+test("invalid CSS hex escapes and HTML numeric references become U+FFFD", () => {
+  for (const hex of ["0", "000000", "d800", "DFFF", "110000", "ffffff"])
+    assert.equal(unescape(`a\\${hex} b`), "a\ufffdb", hex);
+  assert.equal(unescape("\\31 23"), "123");
+  assert.equal(unescape("\\1F600"), "\u{1F600}");
+  assert.equal(unescape("\\a"), "\n");
+  assert.equal(unescape("a\\.b\\:c"), "a.b:c");
+  assert.equal(
+    decodeEntities("&#x110000;&#0;&#xD800;&#99999999999;&#x41;&#8212;"),
+    "\ufffd\ufffd\ufffd\ufffdA\u2014",
+  );
+  // The whitespace after a hex escape belongs to it; a second space is a combinator.
+  const sheet = parseCss(
+    ".a\\ffffff{color:red} .b\\0 x{color:red} .c\\d800{color:red} .d\\31  e{color:red}",
+  );
+  assert.deepEqual(
+    sheet.rules.map((r) =>
+      r.selectors[0].parts.map((p) => p.compound.classes[0] ?? p.compound.tag),
+    ),
+    [["a\ufffd"], ["b\ufffdx"], ["c\ufffd"], ["d1", "e"]],
+  );
+});
+
+test("pages with out-of-range escapes check without throwing", async (t) => {
+  const result = await page(
+    t,
+    "<p>&#x110000; and &#xD800; stay text.</p>",
+    ".a\\ffffff{font-weight:700}",
+  );
+  assert.equal(result.hard.boldDisplayHeadings, 0);
 });

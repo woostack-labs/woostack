@@ -28,12 +28,19 @@ const ENTITIES = {
   copy: "©",
 };
 
+/** A code point as text, with zero, surrogates and anything above U+10FFFF as U+FFFD. */
+export function codePoint(code) {
+  const valid =
+    Number.isInteger(code) && code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+  return String.fromCodePoint(valid ? code : 0xfffd);
+}
+
 export function decodeEntities(text) {
   return text.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (whole, name) => {
     if (name[0] === "#") {
       const code =
         name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : +name.slice(1);
-      return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+      return codePoint(code);
     }
     return ENTITIES[name.toLowerCase()] ?? whole;
   });
