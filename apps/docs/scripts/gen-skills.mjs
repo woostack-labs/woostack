@@ -20,7 +20,6 @@ export const PUBLIC_ORDER = [
   "woostack-prototype",
   "woostack-flow-layout",
   "woostack-design-system",
-  "woostack-landing",
   "tui-design",
   "woostack-debug",
   "woostack-qa",

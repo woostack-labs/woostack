@@ -163,7 +163,6 @@ test("public skill routing preserves the declared order", () => {
     "woostack-prototype",
     "woostack-flow-layout",
     "woostack-design-system",
-    "woostack-landing",
     "tui-design",
     "woostack-debug",
     "woostack-qa",
