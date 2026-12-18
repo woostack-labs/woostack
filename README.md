@@ -147,7 +147,6 @@ Execute.
 | Explore UI directions and interactive mockups | [/woostack-prototype](skills/woostack-prototype/SKILL.md) | Builds and refines isolated prototypes outside the target project, then returns a portable design reference and evidence limits. |
 | Arrange existing screen flows | [/woostack-flow-layout](skills/woostack-flow-layout/SKILL.md) | Positions screen sequences and branches without redesigning their contents. |
 | Create or inspect a project component catalog | [/woostack-design-system](skills/woostack-design-system/SKILL.md) | Creates locally when no catalog exists; inspects an existing catalog without writes unless you explicitly request maintenance. |
-| Plan, build, and measure a landing page | [/woostack-landing](skills/woostack-landing/SKILL.md) | Writes the brief, offers directions, builds to its rules, checks for generated-looking design, and plans post-launch measurement. |
 
 Whiteboard stops before implementation. Execute, Simplify, and Orchestrate start only on an authorized
 change request; planning is not a prerequisite for a bounded task with settled decisions. Simplify

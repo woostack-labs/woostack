@@ -29,7 +29,6 @@ for standing repository rules, the two-app boundary, and verified checks.
 | Change isolated UI prototyping and design handoffs | `skills/woostack-prototype/SKILL.md` and its references |
 | Change placement of existing screen-flow frames | `skills/woostack-flow-layout/SKILL.md` |
 | Change project-owned design catalog creation, adaptation, or maintenance | `skills/woostack-design-system/SKILL.md` and its references |
-| Change landing-page briefs, build rules, tells checks, or measurement | `skills/woostack-landing/SKILL.md`, its references, scripts, and templates |
 | Change session reflection (`/woostack-reflect`) | `skills/woostack-reflect/SKILL.md` |
 | Change the systematic-debugging behavior (`/woostack-debug`) | `skills/woostack-debug/SKILL.md` |
 | Change test-writing guidance | `skills/woostack-execute/SKILL.md`, `shared/references/tdd.md` |
@@ -72,12 +71,12 @@ and verify tasks); install from the root with `pnpm install --frozen-lockfile` u
   delegate an approved task to installed Execute; the handoff narrows authority and leaves
   orchestration gates with the coordinator. Execute's absence uses Orchestrate's bundled
   procedures, not an installation prerequisite. Other sibling workflows remain optional
-  navigation, not procedure dependencies. External workflows are not dependencies. Prototype and Landing
-  may use [optional design guidance](#optional-design-guidance) without requiring it. Reuse common procedures through
+  navigation, not procedure dependencies. External workflows are not dependencies. Prototype may
+  use [optional design guidance](#optional-design-guidance) without requiring it. Reuse common procedures through
   [bundled references](#shared-canonical-references) maintained from one canonical source;
   shared guidance never expands authority or silently changes the active workflow's gates.
-  Application, CI, and configuration sources a skill ships, such as Landing's Lighthouse and
-  workflow files, are non-runnable `.template` assets; instantiate them only in target or disposable repositories. Runnable
+  Application, CI, and configuration sources a skill ships are non-runnable `.template` assets;
+  instantiate them only in target or disposable repositories. Runnable
   application code and app build configuration belong in `apps/docs/` or
   `apps/design/`. App manifests own their dependencies; the root owns pnpm workspace
   and Turborepo orchestration configuration and the shared `pnpm-lock.yaml`.
@@ -117,8 +116,7 @@ and verify tasks); install from the root with `pnpm install --frozen-lockfile` u
 but its workflow is complete without it. Missing or incompatible optional guidance must not trigger
 an installation requirement or block prototyping. Any selected procedure inherits the read-only
 project boundary and isolated artifact scope; it cannot authorize setup or publication. Prototype
-does not load or invoke sibling Woostack workflows. Landing may use an installed prototyping or
-design skill for directions under the same rule. Other skills keep their existing independence.
+does not load or invoke sibling Woostack workflows. Other skills keep their existing independence.
 
 ## Shared canonical references
 
