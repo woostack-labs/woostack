@@ -27,9 +27,6 @@ connectors, and automations. These pages give you the roles, the rules between t
 | [Gatekeeper](/docs/agent-teams/gatekeeper) | Merging: risk calls, merges your policy allows, and post-merge deploy checks | You, for high-risk merges; Sentinel watches what ships | Merges high-risk changes without you |
 | [Sentinel](/docs/agent-teams/sentinel) | Production: failed deploys, root cause, and incident issues | Engineer, for bounded fixes your policy allows; you, for the rest | Rolls back, redeploys, or edits code on its own |
 
-An optional sixth bot, [Observer](/docs/agent-teams/observer), sits outside the pipeline. It reads
-how the other five run and proposes fixes for you to approve.
-
 A request moves forward one stage at a time. Steward turns it into a well-scoped GitHub issue and
 decides whether it is small enough to start. Engineer implements it in a worker's own worktree and
 sees the pull request through CI. Reviewer reviews the exact head commit, sends findings back to
@@ -38,6 +35,20 @@ is low or high risk and merges only what your policy allows. Sentinel watches th
 and, when one fails, files an issue with evidence and returns a bounded fix to Engineer. Reviewer's
 findings and Sentinel's fixes are the only handoffs that run backward. The team still improves with
 use, through the [feedback loops](#how-the-team-improves-over-time) you steer.
+
+## Optional roles
+
+**Designer** researches, prototypes, and critiques user interfaces and experiences. **Copywriter**
+drafts and edits customer-facing product and landing-page copy. Both contribute to Engineer on
+request, and Copywriter can share drafts with Designer to try in context. Engineer still owns
+implementation and ships Copywriter's copy after you approve it.
+
+[Observer](/docs/agent-teams/observer) reads activity across all five delivery roles and sends
+findings and proposed fixes to you. Observer never applies fixes. If you approve one, the bot
+responsible for that work implements it. Pull requests do not wait for Observer.
+
+These roles sit outside the required pipeline. Their input does not trigger automatic handoffs or
+add decision gates.
 
 ## Why five bots
 
