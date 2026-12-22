@@ -1,36 +1,36 @@
 # AGENTS.md
 
-- Skills must work independently. For skill composition or application-boundary changes, follow
-  [editing conventions](CONTRIBUTING.md#editing-conventions).
-- Edit shared assets in `shared/`, then run `node shared/sync.mjs` and commit the generated
-  skill-local copies together. [The mapping](shared/mapping.json) owns their destinations.
-- Public skill names and paths are installed interfaces. Moving, renaming, or retiring one
-  requires explicit approval; approved retirements remove its references without compatibility aliases.
-- Retained runs, drafts, and retired provider records are historical user data: never migrate or
-  mutate them. For publication or retained-data changes, read the
-  [artifact contract](shared/references/artifact-backends.md).
-- Keep `.claude/CLAUDE.md` as a symlink to this file. Docs changes also follow
-  [apps/docs/AGENTS.md](apps/docs/AGENTS.md).
+WooStack publishes eight skills for coding assistants and a documentation site. Most work here is
+writing.
 
-## Validation
+## Check your work
 
-- Prose: inspect changed claims, links, and anchors. Skill behavior: trace the changed instruction
-  path. Neither requires a full build just because a `SKILL.md` changed.
-- Shared assets: regenerate and run `node shared/sync.mjs --check`; use the existing
-  `apps/docs/scripts/skill-assets.test.mjs` and `shared-sync.test.mjs` suites for asset/layout changes.
-  Parser or generator changes use `apps/docs/scripts/gen-skills.test.mjs`. Run suites with `node --test`.
-- App or rendering changes: run applicable checks; `pnpm build --filter=docs` is required when
-  narrower checks do not cover production-build risk. Install needed dependencies from the root
-  with `pnpm install --frozen-lockfile`; never link `node_modules` from another checkout.
-- Material Whiteboard, Execute, Deliver, or Orchestrate changes require the relevant
-  [workflow smoke recipe](skills/using-woostack/references/workflow-smoke.md).
+From the root, after `pnpm install --frozen-lockfile`:
 
-Explicit acceptance checks still apply. Helper tests do not prove that a model followed a workflow;
-report actual checks and unverified outcomes separately.
+- `pnpm verify` runs the tests, type check, lint and format check.
+- `pnpm build` builds the site. Run it when you change a skill, a page or the site itself.
+- After changing how a skill works, give it to a fresh assistant with a small real task. The checks
+  only show that the files are well formed.
 
-## Delivery
+## Rules
 
-Use a topic branch from `main` or an approved stack predecessor and submit a draft PR with
-[the template](.github/pull_request_template.md). For Git/PR operations, follow
-[delivery](shared/references/delivery.md) and [source control](shared/references/source-control.md).
-Existing readiness stays unchanged unless requested. Merging, auto-merge, and merge queues are human-only.
+- A skill trusts a strong model. It says what the skill is for, what a good result is, and the facts
+  and limits a model wouldn't know. Leave out steps, repeated warnings and general advice. Prefer
+  removing a sentence to adding one.
+- Each skill works alone: it needs no other skill and links to nothing outside its folder. Skills must
+  not contradict each other or this file.
+- Skills and pages work with any assistant, so describe what is needed rather than one product's tools.
+- People have these skills installed. Get the owner's approval before renaming or removing one, or
+  changing the options or output of the prototype scripts. A removed skill leaves no alias.
+- A small, clear change goes straight to a pull request. Decide technical questions yourself.
+- New visible UI needs a prototype the owner has approved.
+- Merging to `main` publishes the site. Keep every pull request deployable, open it ready for review
+  with checks passing, and use a Conventional Commit title.
+- Don't commit secrets, screenshots, personal names or private hostnames.
+- `.claude/CLAUDE.md` is a symlink to this file.
+
+## Where to look
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): how skills become pages and how the site is published.
+- [PRODUCT.md](PRODUCT.md): who this is for and what it leaves out.
+- [apps/docs/AGENTS.md](apps/docs/AGENTS.md): writing and changing the site.
