@@ -11,20 +11,5 @@
         "skipComments": true
       }
     ]
-  },
-  "overrides": [
-    {
-      "files": ["scripts/skill-assets.mjs", "scripts/skill-assets.test.mjs"],
-      "rules": {
-        "max-lines": [
-          "warn",
-          {
-            "max": 600,
-            "skipBlankLines": true,
-            "skipComments": true
-          }
-        ]
-      }
-    }
-  ]
+  }
 }
