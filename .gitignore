@@ -6,7 +6,6 @@ node_modules/
 dist/
 .next/
 .expo/
-.turbo/
 /.wrangler/
 out/
 
