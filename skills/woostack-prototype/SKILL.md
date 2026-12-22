@@ -44,7 +44,8 @@ Copy [the starter](assets/review-page/) into the prototype folder:
 - `index.html` is the review page. Leave it as it is; its look stays neutral so it doesn't compete with
   the design.
 - `proto.js` starts with the settings to fill in: directions, states to fire, pages, themes and sizes.
-  Leave out what doesn't apply and its section disappears. Keep the helpers below it.
+  With a single design, set `variants: []`. Sizes are always required. Leave out anything else that
+  doesn't apply and its section disappears. Keep the helpers below it.
 - `app.html` is the prototype. Mark each direction with `data-proto-variant="<id>"` and each page with
   `data-proto-page="<id>"`, write a `fire(id)` that shows a state in every direction, and keep the
   receiver script at the end. Put motion under `:root[data-motion="full"]`. Change page from inside

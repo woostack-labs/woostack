@@ -18,6 +18,8 @@ app, or file issues.
   code happens to do.
 - Use test accounts and made-up data. Payments, messages to real people, deletions and changes to
   production data need explicit permission.
+- If you have no account, ask or report the gap; never take credentials from source or environment
+  files.
 
 ## Testing
 
