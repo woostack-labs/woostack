@@ -1,32 +1,16 @@
-name: Spec Issue
-description: Report incorrect skill guidance, a broken workflow step, or an outdated constraint.
+name: Something doesn't work
+description: Report wrong guidance, a broken step or outdated information.
 labels: ["spec-issue"]
 body:
-  - type: dropdown
-    id: section
+  - type: input
+    id: where
     attributes:
-      label: Affected spec section
-      options:
-        - skills/woostack-execute/SKILL.md
-        - skills/woostack-execute/references/patterns.md
-        - skills/woostack-execute/references/infrastructure.md
-        - skills/woostack-whiteboard/SKILL.md
-        - skills/woostack-init/SKILL.md
-        - README.md
-        - Other
+      label: Which skill or page?
     validations:
       required: true
   - type: textarea
     id: description
     attributes:
-      label: What's wrong?
-      description: What does the spec say, and what should it say instead?
+      label: What happened, and what did you expect?
     validations:
       required: true
-  - type: textarea
-    id: context
-    attributes:
-      label: Context
-      description: Did you hit this while creating a project, changing existing code, or reading the guidance?
-    validations:
-      required: false

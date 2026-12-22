@@ -1,125 +1,38 @@
-# woostack docs site
+# WooStack docs site
 
-This documentation site uses Astro and Fumadocs (`@fumadocs/astro`). It includes authored guides in `content/docs/`,
-a landing page, and reference pages generated from `../../skills/*/SKILL.md`.
-The generated pages are ignored by Git. Edit the skill source when its reference page needs a change.
+Astro and Fumadocs, served as static files by a Cloudflare Worker named `woostack`. Commands are in
+[CONTRIBUTING.md](../../CONTRIBUTING.md).
 
-## Local development
+## Check the built Worker
 
-Run these commands from the repository root:
+After `pnpm build`, run `npx wrangler dev` from the root and open `/docs/getting-started`,
+`/docs/getting-started.md`, `/llms.txt` and search. `npx wrangler deploy --dry-run` checks the packaging
+without publishing.
+
+## Cloudflare settings
+
+Workers Builds publishes the site. These are the owner's settings under **Settings > Builds**:
+
+| Setting | Value |
+| --- | --- |
+| Root directory | `/` (repository root) |
+| Build command | `pnpm run build` |
+| Production deploy command | `npx wrangler deploy` |
+| Previews Base preview command | `npx wrangler preview` |
+| Build variable | `NODE_VERSION=24.22.1` |
+
+Don't limit build watch paths to `apps/docs`: pages also come from `skills/`. Wrangler is pinned in the
+root [package.json](../../package.json) so these commands use a known version, and
+`scripts/prepare-worker.mjs` lets them run from the root.
+
+The site needs no secrets, storage or databases. Custom domains, TLS and rollbacks are managed in the
+Cloudflare dashboard.
+
+## Social image address
+
+Social images need a full address, fixed at build time. It is the production site by default. For another
+deployment, set `DOCS_SITE_ORIGIN` to its HTTPS origin when building:
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm dev --filter=docs      # generates skill pages, then starts Astro on port 3000
+DOCS_SITE_ORIGIN=https://docs.example.com pnpm build
 ```
-
-Run `pnpm build --filter=docs` to generate skill pages and build the Cloudflare Worker through Turborepo.
-`pnpm --filter docs test` checks generator rendering, frontmatter, local asset links (including
-angle-bracket destinations), and installation discovery with Node's built-in test runner (`node --test`).
-It does not invoke a planner, model, or GitHub. `pnpm lint --filter=docs` and `pnpm format:check --filter=docs`
-run Oxlint and Oxfmt checks. `pnpm types:check --filter=docs` syncs Astro content types and checks TypeScript types.
-`pnpm verify --filter=docs` runs test, typechecking, lint, and formatting checks through Turborepo's
-task graph without duplicate execution; direct `pnpm --filter docs run verify` delegates
-to the task graph without duplicate execution.
-Both `pnpm verify --filter=docs --force` and `pnpm --filter docs run verify --force`
-bypass cached results and execute the docs checks freshly.
-
-Oxlint configuration in `.oxlintrc.json` registers `@shadcn/lint` via `jsPlugins` following upstream
-SETUP.md conservative registration-only policy: no `@shadcn/lint` rules or presets are enabled, and discovery
-settings are scoped locally. Configure custom rules or overrides under `.oxlintrc.json` as needed.
-
-## Social metadata origin
-
-Social image URLs are prerendered at build time. By default they use the production documentation
-site at `https://woostack.adam-nathaniel-woo.workers.dev`. For another deployment, set the
-non-secret `DOCS_SITE_ORIGIN` build variable to its trusted HTTPS origin before building:
-
-```bash
-DOCS_SITE_ORIGIN=https://docs.example.com pnpm build --filter=docs
-```
-
-The value must contain only an origin, without credentials, a path, a query, or a fragment.
-Localhost values are rejected. Turborepo includes this variable in the docs build cache key.
-An unset variable deliberately keeps production image URLs, including in local builds and previews.
-Set the override and rebuild if a preview must serve its own social images. Runtime `Host` and
-`X-Forwarded-Host` headers never select the origin; this preserves static prerendering.
-This variable changes metadata, not deployment routing or account settings.
-
-## Deploy to Cloudflare Workers
-
-The app uses the Astro Cloudflare adapter. `wrangler.jsonc` owns the `woostack`
-Worker name, entrypoint, compatibility settings, and Preview configuration.
-
-Every page, Markdown file (`/llms.txt`, `/llms-full.txt`, `/llms.mdx/docs/...`,
-`/docs/<page>.md`), social image, and the search index is prerendered as a static asset.
-Search runs in the browser against the static index. The Worker in `src/worker.ts` runs
-first only for `/docs` requests: when the `Accept` header prefers Markdown, it returns
-the page's Markdown; otherwise it serves the static asset. Redirects for moved pages
-are generated into `_redirects`.
-
-1. From the repository root, install dependencies and run the default build:
-
-   ```bash
-   pnpm install --frozen-lockfile
-   pnpm run build
-   ```
-
-   The docs build generates skill pages and runs `astro build`, which writes static assets
-   to `apps/docs/dist/client/`, the Worker to `apps/docs/dist/server/`, and the generated
-   Wrangler configuration to `apps/docs/dist/server/wrangler.json`. Wrangler discovery
-   files under `.wrangler/deploy/` at the root and in the app point to that configuration;
-   Turborepo caches them with the Worker bundle. Use `pnpm build --filter=docs` to skip
-   the design app.
-
-2. Check the built Worker locally:
-
-   ```bash
-   npx wrangler dev
-   ```
-
-   Open the URL printed by Wrangler. Check `/docs/getting-started`, search,
-   `/docs/getting-started.md`, and `/llms.txt`. Wrangler runs the Worker locally;
-   `pnpm dev --filter=docs` continues to use the Astro development server.
-   To check deployment packaging without publishing, run `npx wrangler deploy --dry-run`.
-
-3. Connect the repository to the `woostack` Worker in Cloudflare Workers Builds.
-   Configure both **Production** and **Previews Base** under **Settings > Builds**:
-
-   | Setting | Value |
-   | --- | --- |
-   | Root directory | `/` (repository root) |
-   | Build command | `pnpm run build` |
-   | Production deploy command | `npx wrangler deploy` |
-   | Previews Base preview command | `npx wrangler preview` |
-   | Build variable | `NODE_VERSION=24.22.1` |
-
-   These are the default build and deployment commands. The root installs the pinned
-   Wrangler CLI so `npx` does not download an untracked version. Build commands also
-   work from `apps/docs`; the generated redirect there resolves the same configuration.
-   Dependency installation must use the root workspace lockfile, including development
-   dependencies. The checkout must include `skills/` and the rest of the repository.
-   Leave build watch paths unrestricted unless they also cover skills, shared assets,
-   and root workspace configuration.
-
-For a manual release, authenticate with `npx wrangler login`, then run
-`npx wrangler deploy` after building. `npx wrangler preview` creates a branch Preview
-without promoting it to production. `pnpm --filter docs run preview` is a local server,
-not a remote Preview deployment. In external CI, store
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the CI secret store. Workers Builds
-provides deployment authentication through its configured API token.
-Custom domains and TLS are managed in the Cloudflare dashboard. Use Cloudflare's
-deployment rollback controls to restore a previous version.
-
-No KV namespace, R2 bucket, D1 database, Durable Objects, Images binding, service
-bindings, or runtime application secrets are needed for the current site; Astro sessions
-and image transforms are disabled. Rebuild and deploy when content changes.
-
-## How content is generated
-
-`scripts/gen-skills.mjs` reads the name and description from each skill's YAML header and creates
-a Fumadocs page. It converts agent-only tags such as `<HARD-GATE>` into callouts, changes links to
-other skills into site routes, and points other repository links to GitHub.
-
-The generator adds a "View source on GitHub" link and writes
-`content/docs/skills/<name>.mdx` plus its `meta.json` navigation file. Both
-`pnpm dev --filter=docs` and `pnpm build --filter=docs` regenerate these files. Do not edit them by hand.
