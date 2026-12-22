@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Order status notice: prototype</title>
+  <style>
+    /* Prototype styles: use the project's tokens and components here. */
+    :root { --bg: #f6f6f4; --surface: #fff; --text: #1b1c1e; --muted: #64666b; --line: #e2e2de;
+      --ok: #1f7a4d; --bad: #b3261e; color-scheme: light; }
+    :root[data-theme="dark"] { --bg: #151618; --surface: #1f2023; --text: #ececee; --muted: #9c9ea4;
+      --line: #313236; --ok: #5fc48d; --bad: #f2867f; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+      font: 15px/1.45 system-ui, sans-serif; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px;
+      border-bottom: 1px solid var(--line); background: var(--surface); }
+    h1 { margin: 0; font-size: 18px; }
+    main { max-width: 880px; margin: 0 auto; padding: 20px; }
+    ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--surface); }
+    li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+    li + li { border-top: 1px solid var(--line); }
+    small { color: var(--muted); }
+    a { color: inherit; }
+    .notices { position: fixed; z-index: 10; display: grid; gap: 8px; pointer-events: none; }
+    .notice { pointer-events: auto; display: flex; gap: 10px; align-items: baseline; padding: 10px 14px;
+      border: 1px solid var(--line); background: var(--surface); }
+    .notice[data-tone="ok"] b { color: var(--ok); }
+    .notice[data-tone="bad"] b { color: var(--bad); }
+    .notice button { margin-left: auto; font: inherit; }
+    .quiet { position: static; margin: 0 0 12px; }
+    .quiet .notice { border-radius: 8px; }
+    .card { left: 16px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); max-width: 380px; }
+    .card .notice { flex-direction: column; border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.16); }
+    .card .notice button { margin-left: 0; }
+    .chip { top: 64px; right: 12px; max-width: min(320px, calc(100vw - 24px)); }
+    .chip .notice { padding: 6px 12px; border-radius: 16px; font-size: 13px; }
+    /* Harness: hidden variants and pages stay hidden whatever their display. */
+    [data-proto-variant][hidden], [data-proto-page][hidden] { display: none !important; }
+    /* Only the variants marked motion in proto.js animate, and only at full motion. */
+    :root[data-motion="full"] :is(.card, .chip) .notice { animation: rise 220ms ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  </style>
+  <script src="proto.js"></script>
+</head>
+<body>
+  <!-- Synthetic data, identical for every variant. -->
+  <header><h1>Orders</h1><small>Synthetic demo</small></header>
+  <main>
+    <div class="notices quiet" data-proto-variant="quiet" role="status"></div>
+    <section data-proto-page="list">
+      <ul>
+        <li><a href="#" data-goto="detail">Order 1042, 3 items</a><small>Shipped</small></li>
+        <li><span>Order 1041, 1 item</span><small>Processing</small></li>
+        <li><span>Order 1040, 5 items</span><small>Delivered</small></li>
+      </ul>
+    </section>
+    <section data-proto-page="detail" hidden>
+      <p><a href="#" data-goto="list">Back to orders</a></p>
+      <h2>Order 1042</h2>
+      <p>3 items, shipped Nov 28 to 12 Harbour Road.</p>
+    </section>
+  </main>
+  <div class="notices card" data-proto-variant="card" role="status" hidden></div>
+  <div class="notices chip" data-proto-variant="chip" role="status" hidden></div>
+
+  <script>
+    // Prototype behavior: render a fired state into every variant so switching keeps the same data.
+    const NOTICES = {
+      success: { tone: "ok", title: "Order updated", body: "Delivery moved to Dec 2." },
+      error: { tone: "bad", title: "Couldn’t update the order", body: "Connection failed.", action: "Retry" },
+      loading: { title: "Saving…", body: "Updating order 1042." },
+      long: { tone: "ok", title: "Address saved", body: "Deliveries for order 1042 and every later order now go to Flat 4, 12 Harbour Road, Westfield." },
+    };
+    function fire(id) {
+      for (const region of document.querySelectorAll("[data-proto-variant]")) {
+        if (id === "clear") { region.replaceChildren(); continue; }
+        const data = NOTICES[id];
+        const notice = document.createElement("div");
+        notice.className = "notice";
+        notice.innerHTML = "<b></b><span></span>";
+        const show = (next) => {
+          notice.dataset.tone = next.tone ?? "";
+          notice.querySelector("b").textContent = next.title;
+          notice.querySelector("span").textContent = next.body;
+        };
+        show(data);
+        if (data.action) notice.insertAdjacentHTML("beforeend", `<button type="button">${data.action}</button>`);
+        if (id === "loading") setTimeout(() => show(NOTICES.success), 1200);
+        region.append(notice);
+        while (region.children.length > 3) region.firstElementChild.remove();
+      }
+    }
+    // In-app navigation goes through the harness so both frames follow.
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest("[data-goto]");
+      if (!link) return;
+      event.preventDefault();
+      window.proto.command({ set: { page: link.dataset.goto } });
+    });
+  </script>
+
+  <script>
+    // Harness receiver: keep as is. Applies state, URL parameters, shortcuts and review-page messages.
+    (() => {
+      const P = window.PROTO;
+      const root = document.documentElement;
+      const embedded = window.parent !== window;
+      const state = P.readState(location.search);
+
+      function render() {
+        root.dataset.theme = state.theme ?? "";
+        root.dataset.motion = state.motion;
+        for (const el of document.querySelectorAll("[data-proto-variant]")) el.hidden = el.dataset.protoVariant !== state.v;
+        for (const el of document.querySelectorAll("[data-proto-page]")) el.hidden = el.dataset.protoPage !== state.page;
+        if (embedded) return;
+        // Keep other parameters, such as fire, so a reload repeats the capture.
+        const url = new URL(location.href);
+        for (const [key, value] of Object.entries(state)) if (value) url.searchParams.set(key, value);
+        try { history.replaceState(history.state, "", url); } catch { /* Switching still works. */ }
+      }
+
+      function replay() {
+        const variant = document.querySelector(`[data-proto-variant="${state.v}"]`);
+        if (!variant || !P.hasMotion(state.v)) return;
+        // Re-insert children so CSS entrance animations run again.
+        variant.replaceChildren(...variant.children);
+        variant.dispatchEvent(new CustomEvent("variant:replay"));
+      }
+
+      function apply(command) {
+        if (command.set) { Object.assign(state, command.set); render(); }
+        if (command.fire) fire(command.fire);
+        if (command.replay) replay();
+      }
+
+      // Inside the review page, commands go to the parent, which sends them to every frame.
+      const command = (cmd) => (embedded ? window.parent.postMessage({ type: "proto", command: cmd }, "*") : apply(cmd));
+      window.proto = { command, state };
+
+      addEventListener("message", (event) => {
+        if (event.source === window.parent && event.data?.type === "proto") apply(event.data.command);
+      });
+      document.addEventListener("keydown", (event) => {
+        const cmd = P.command(event, state);
+        if (!cmd) return;
+        event.preventDefault();
+        command(cmd);
+      });
+
+      render();
+      const fires = new URLSearchParams(location.search).get("fire");
+      for (const id of fires ? fires.split(",") : []) if ((P.fires ?? []).some((f) => f.id === id)) fire(id);
+    })();
+  </script>
+</body>
+</html>
