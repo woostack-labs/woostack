@@ -1,75 +1,65 @@
 ---
 title: Getting started
-description: Install Woostack, review your project guidance, and plan a README update without changing application code.
+description: Install the WooStack skills and use them on a first small change.
 ---
 
-Install Woostack in an existing Git repository, then ask your assistant to plan a Verification
-section for its README. You will also review the guidance agents use in that repository.
+The skills teach your coding assistant how to plan, build and check work the way WooStack does. Each
+one stands alone, so you can install all of them or just the one you need. There is nothing to
+configure.
 
-## Before you start
+You need a Git repository, Node.js with pnpm, and a coding assistant that can load skills.
 
-You need an existing Git repository, Node.js and pnpm, and a [coding assistant](/docs/harnesses)
-that can load skills. Open the same repository in your terminal and assistant.
+## 1. Install
 
-Run the installation command in your terminal. Send the later requests to your assistant using
-its [skill-loading mechanism](/docs/harnesses#native-skill-invocation). This tutorial needs network
-access for installation, but no Woostack configuration or GitHub publication access.
-
-## 1. Install the skills
-
-From the repository root, run:
+From your repository's root:
 
 ```bash
 pnpx skills add woostack-labs/woostack
 ```
 
-Check your assistant's installed-skill view for `woostack-init` and `woostack-whiteboard`.
-If either is missing, use [installation troubleshooting](/docs/guides/troubleshooting#your-assistant-cannot-find-a-woostack-skill).
-Each skill works independently; this tutorial uses two of them for different tasks.
+For a single skill, add its name:
 
-A skill change merged into Woostack takes effect on a machine only after you run `pnpx skills update` there (`npx skills update` works too).
-
-## 2. Review your project guidance
-
-Send this request to your assistant:
-
-```text
-/woostack-init Help me choose and update the root Markdown guidance this
-repository needs. Reuse our settled decisions and ask about missing project
-intent, audience, future public availability, stack, and compatibility or data
-commitments before writing. Recommend a small set of files and explain why
-each is useful. Show the proposed changes and apply the agreed guidance edits.
-Do not change application source, commit, or publish.
+```bash
+pnpx skills add woostack-labs/woostack --skill woostack-execute
 ```
 
-Init inspects the repository and asks about decisions that affect its guidance. Explain who will
-use or contribute to the project, whether the source might become public, and which stack choices
-are settled. Confirm existing compatibility and data commitments; an unreleased project can still
-have users and important data. You can leave future choices undecided.
+Then check that your assistant lists the skills. If it doesn't, restart it in the same repository.
 
-Review the proposed files and reasons before the edits. Small topics can stay in existing documents;
-future needs can wait. Read the resulting guidance and report. Commands should match the repository's
-actual scripts, and unresolved decisions should stay visible. An adequate file may remain unchanged.
-If `AGENTS.md` is included, expect a few non-obvious repository instructions, such as which source
-owns a generated file or which compatibility promise must hold. Generic coding advice, directory
-inventories, repeated documentation, and Woostack adoption boilerplate do not belong there by default.
-The [document responsibilities reference](/docs/skills/woostack-init#document-responsibilities)
-explains what belongs in each file.
+## 2. Make a small change
 
-## 3. Plan a README update
+<span id="native-skill-invocation" />
 
-Ask for a documentation-only plan:
+Ask your assistant for something small and real. The examples in these docs start with
+`/woostack-<name>`. That is a request to your assistant, not a terminal command; if your assistant
+loads skills another way, name the skill in your request.
 
 ```text
-/woostack-whiteboard Plan a Verification section for this repository's README.
-Use its existing instructions and actual check commands. Reuse an existing
-section if it already serves this purpose. Return the plan here; do not edit
-files, file GitHub issues, or implement changes.
+/woostack-execute Our README doesn't say how to run the tests. Add that, using the
+commands this repository really has.
 ```
 
-The result should name the sources inspected, propose the README content, and explain how to
-check its accuracy. If the existing section is sufficient, the assistant should say so. The assistant
-should flag missing check commands without inventing them.
+The assistant makes the change, runs the checks that apply, and opens a pull request that says what
+changed and how it was checked. To look before anything is pushed, add "keep it local".
 
-This step writes nothing. The plan stays in chat until you choose to [deliver the change](/docs/guides/ship-change).
-You can also [refine the plan](/docs/guides/whiteboard) or browse the [task guides](/docs/guides).
+## 3. Pick the next one
+
+| You want to | Use |
+| --- | --- |
+| Build, fix or simplify something, or open a pull request | [Execute](/docs/guides/ship-change) |
+| Work out what to build | [Whiteboard](/docs/guides/whiteboard) |
+| See a screen before it is built | [Prototype](/docs/guides/prototype) |
+| Get several tasks done at once | [Orchestrate](/docs/guides/coordinate-work) |
+| Find out why something breaks | [Debug](/docs/skills/woostack-debug) |
+| Test a running app | [QA](/docs/guides/qa) |
+| Browse your components in one place | [Design system](/docs/guides/design-system) |
+| Set up `AGENTS.md`, `README.md` and similar documents | [Init](/docs/skills/woostack-init) |
+
+[Choosing a skill](/docs/concepts/workflows) explains how they fit together.
+
+## Update
+
+A new version reaches your machine only when you run:
+
+```bash
+pnpx skills update
+```

@@ -1,114 +1,49 @@
 ---
-title: Choosing a workflow
-description: How planning, implementation, and coordination differ, and who authorizes each action.
+title: Choosing a skill
+description: How the WooStack skills fit together, and what your assistant decides without asking.
 ---
 
-import { WorkflowMap } from "@/components/concepts/workflow-map";
+Most work needs one skill. A clear change goes straight to
+[Execute](/docs/guides/ship-change): code, checks, pull request. There is no planning step to get
+through first, and no required order between skills.
 
-The right entry point depends on what you want done. A clear, bounded task can go straight to
-implementation. A goal with unresolved choices benefits from planning. Several executable tasks
-may need coordination.
+Reach for another skill when something is missing:
 
-<WorkflowMap />
+- **You're not sure what to build.** [Whiteboard](/docs/guides/whiteboard) works it out with you and
+  returns a recommendation or a plan. It never writes code.
+- **People will see something new.** [Prototype](/docs/guides/prototype) gives you a working mockup to
+  approve before anyone builds it.
+- **It's too big for one pull request.** [Orchestrate](/docs/guides/coordinate-work) splits it and
+  runs several workers.
+- **Something is broken and you want to know why first.** [Debug](/docs/skills/woostack-debug) proves
+  the cause and changes nothing. Execute can also find and fix a bug in one go.
+- **You want to know whether it works.** [QA](/docs/guides/qa) uses the running app and reports what
+  breaks.
 
-## Prototyping explores the experience
+[Design system](/docs/guides/design-system) builds a catalog of your components, and
+[Init](/docs/skills/woostack-init) sets up a project's root documents.
 
-[Prototype](/docs/skills/woostack-prototype) creates and refines interactive UI references outside
-the target project, which stays read-only. It favors browser-rendered HTML, CSS, and JavaScript,
-with realistic synthetic content and explicitly simulated behavior. For an existing product, a bounded
-read-only investigation grounds the proposal in affected behavior and owning surfaces. That product
-baseline stays distinct from comparisons between prototype revisions, so an omitted behavior does not
-silently become an approved removal. Greenfield exploration needs no existing-product baseline.
+<span id="authority-boundaries" />
 
-One working prototype supports targeted refinements, with recoverable source checkpoints for approved
-directions, distinct alternatives, and risky revisions. Approval belongs to the exact snapshot.
-The handoff carries baseline provenance, preserved behavior, intentional differences, and evidence
-limits. Actual prototype checks are separate from required production acceptance connected to the
-existing product's owning surfaces and tests. A simulated save does not prove production persistence.
-The code is a design reference, not the production implementation. The
-[UI prototyping guide](/docs/guides/prototype) shows how to refine a settings redesign and carry its
-approved reference into planning.
+## Who decides what
 
-A prototype can inform a separately requested Whiteboard plan, followed by authorized Execute work.
-That order is optional: Whiteboard can first clarify the product problem, and an understood change
-can go directly to Execute. Approval of a prototype starts neither planning nor implementation.
-[Optional design skills](/docs/recommended-tooling#optional-design-skills) can supplement Prototype;
-none is a prerequisite. Design System still owns project catalogs, and Flow Layout arranges existing
-screen frames.
+You decide what people get, what it costs, and what happens to their data. Your assistant decides how
+to build it: it looks facts up in the code, makes ordinary technical choices itself, and asks only
+when the answer changes something you would care about. It keeps working on everything else while it
+waits.
 
-## Planning and implementation are separate choices
+Some things always need your word:
 
-[Whiteboard](/docs/guides/whiteboard) explores requirements, develops plans, or reviews an existing
-specification. It tests a requested solution against the users' problem and current workaround
-and recommends a direction with evidence and trade-offs.
-Removal, reuse, or a smaller change may serve the goal better than a new feature. Product value
-and technical feasibility are separate assumptions; useful learning depends on the uncertainty,
-not a compulsory experiment. Requirements-only work can stop before choosing an architecture.
-Implementation plans default to a temporary Markdown artifact with a concise status and path in chat;
-exploration and review-only answers remain conversational. Explicit preferences override the default.
-The artifact supports exact review handoff and continuity, but temporary storage can be cleared and
-does not guarantee recovery after compaction. Optional separate read-only review can challenge the
-saved plan without planning history or prior verdicts; fresh context does not guarantee unbiased
-review. Saving a plan or [publishing issues](/docs/guides/plan-work) starts no implementation.
-The portable plan preserves requirements, acceptance, decisions and rationale, material behavior, real dependencies, and unresolved decision owners and resolution
-conditions for a fresh execution session. Whiteboard does not allocate workers or PRs.
+- publishing, when you asked only for a code change. Naming `/woostack-execute` or
+  `/woostack-orchestrate`, or asking for a pull request, counts as asking
+- filing issues
+- deploys, production data and paid services
+- merging, unless you or the repository's rules hand that over
 
-[Execute](/docs/guides/ship-change) implements one authorized outcome. It can diagnose a bounded
-bug fix inline, so a separate Debug session is optional. A natural-language implementation
-request permits local edits and checks. An explicit `/woostack-execute` request also requests a
-PR unless you narrow it to local work.
+A plan, an issue or a message from another worker is information, not permission.
 
-[Orchestrate](/docs/guides/coordinate-work) groups executable tasks and delegates implementation
-to isolated workers. It proposes the grouping before execution and normally waits for your
-approval. You can explicitly delegate bounded planning decisions to a named coordinator; choices
-outside that delegation still come back to you.
+## What counts as done
 
-The [command index](/docs/skills/using-woostack#command-routing) covers other tasks, including
-read-only investigation with Debug and behavior-preserving code reduction with Simplify.
-
-## Authority boundaries
-
-The user sets the scope and grants permission. A plan, issue, agent role, or worker message cannot
-expand it. An issue URL alone supplies context, not permission to implement or publish.
-Reversibility is not permission to invent consequential behavior.
-
-Whiteboard resolves material ambiguity during planning, using repository facts before user
-questions. It recommends answers with reasons; routine implementation and design details within
-agreed behavior stay with the agent. Minor visible details do not automatically become product
-decisions, but cannot bypass permissions, data handling, compatibility, cost, or recovery constraints.
-Authorized read-only scouts can supply evidence and recommendations, not decisions or
-implementation authority. Whiteboard keeps asking focused questions and updating the plan until it
-is ready for handoff or the user directs otherwise. Missing evidence prompts a question about how
-to resolve or defer the decision. If the user stops or defers it, dependent work remains unready,
-while independent ready work can be authorized separately.
-
-Execution does not turn a missing requirement into an assumed default. Execute and Orchestrate park
-only affected work and keep safe independent work, required review, healthy checks, and eligible
-requested delivery moving. Nonblocking questions belong in the final handoff with affected
-acceptance, a recommendation, and a resume condition. Workers escalate to their coordinator without
-host-blocking questions; an execution owner uses such a question only when the answer blocks all
-remaining useful authorized work. An accurate blocked result is valid, but cannot claim unmet
-acceptance as complete. Existing safety and publication gates still apply.
-
-| Source | What it establishes |
-| --- | --- |
-| User instructions | Authorized actions, decisions, and limits. |
-| A plan | Intended behavior, constraints, and open decisions. |
-| A published issue | The issue content and relationships actually read back. |
-| Git and GitHub | Source, commits, PR state, checks, reviews, and merge evidence. |
-| QA and review reports | Observations to assess within their stated limits. |
-
-A closed issue or an agent's success message cannot prove that code landed. Likewise, a draft PR
-can expose unfinished work for review without proving acceptance passed. [Verification](/docs/concepts/verification)
-explains which evidence supports each claim.
-
-Only humans merge, enable auto-merge, or queue PRs for merge. Standalone Git maintenance, including
-rebasing, restacking, and readiness changes, belongs to [Deliver](/docs/skills/woostack-deliver)
-when explicitly requested.
-
-## Older installations and retained records
-
-Retired commands have no compatibility aliases. The [troubleshooting guide](/docs/guides/troubleshooting#a-command-has-been-retired)
-points to current commands. New work uses current repository and host evidence; old run records
-remain historical user data. Nothing automatically migrates or deletes them. The
-[local artifacts reference](/docs/configuration/artifacts/local) covers preservation and recovery.
+"Done" means the changed behavior was seen working and the repository's checks pass. When something
+couldn't be checked, the report says so. A closed issue or a confident summary doesn't show that code
+landed; the pull request and its checks do.

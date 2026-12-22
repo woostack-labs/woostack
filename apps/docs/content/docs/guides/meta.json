@@ -2,16 +2,12 @@
   "title": "Task guides",
   "pages": [
     "index",
-    "prototype",
-    "whiteboard",
-    "plan-work",
     "ship-change",
-    "verification",
-    "qa",
+    "whiteboard",
+    "prototype",
     "coordinate-work",
+    "qa",
     "design-system",
-    "tui-design",
-    "learn",
     "troubleshooting"
   ]
 }

@@ -197,16 +197,14 @@ its changes.
 The bots use the same skills you would use in a coding session:
 
 - Steward uses [Whiteboard](/docs/guides/whiteboard) to explore requirements and write issues.
-- Engineer's workers use [Execute](/docs/skills/woostack-execute) to implement and verify, and
-  [Deliver](/docs/skills/woostack-deliver) to open and update pull requests. For multi-issue work,
-  Engineer uses [Orchestrate](/docs/guides/coordinate-work).
+- Engineer's workers use [Execute](/docs/guides/ship-change) to make a change, check it, and open its
+  pull request. For multi-issue work, Engineer uses [Orchestrate](/docs/guides/coordinate-work).
 - Reviewer needs no WooStack skill. It reads each diff itself and asks read-only specialist
   subagents only the questions that could change its verdict.
 - Sentinel uses [Debug](/docs/skills/woostack-debug) for read-only root-cause analysis.
 
 A completed plan does not grant permission to implement, merge, or deploy. Those permissions come
-from you, through each bot's `SOUL.md` and your answers to its decision gates. In the WooStack
-repository itself, all merges remain human-only.
+from you, through each bot's `SOUL.md` and your answers to its decision gates.
 
 ## How the team improves over time
 
@@ -235,11 +233,10 @@ grant.
 
 ### Tooling loop: friction to better instructions
 
-When the same friction keeps coming back, you can ask for [Reflect](/docs/skills/woostack-reflect)
-to review a finished conversation and report concrete instruction gaps. It files an upstream issue
-only after you accept a suggestion. [Learn](/docs/guides/learn) turns feedback or a repeated
-workflow into a new or improved skill. The fixes arrive as pull requests to shared skills, docs, and
-agent extensions, and each project benefits once it adopts the updated versions.
+When the same friction keeps coming back, ask a bot to review what happened and propose a fix to the
+instructions, preferring to cut or correct a rule over adding one. The fixes arrive as pull requests
+to shared skills, docs, and agent extensions, and each project benefits once it adopts the updated
+versions.
 
 ### Operations loop: traces to fixes
 

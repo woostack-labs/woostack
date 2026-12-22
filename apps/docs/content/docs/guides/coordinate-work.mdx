@@ -1,96 +1,43 @@
 ---
 title: Coordinate several tasks
-description: Group executable tasks, approve the execution proposal, and check delegated results and PRs.
+description: Split bigger work into pull requests built in parallel with Orchestrate.
 ---
 
-import { CoordinateWorkFlow } from "@/components/guides/coordinate-work-flow";
+Use Orchestrate when the work is too big for one pull request, or when you have a list of tasks to get
+through. Your assistant needs to be able to start other workers; if it can't, it does the tasks one at
+a time.
 
-Use Orchestrate when several tasks have settled outcomes and need coordinated delivery. Supply
-task descriptions, a plan, or exact issue URLs. You need repository access, a host that can delegate
-to isolated workers, and GitHub publication capability for requested PR delivery.
-
-<CoordinateWorkFlow />
-
-## 1. Select the work
-
-Send this [request to your assistant](/docs/harnesses#native-skill-invocation), replacing the
-angle-bracket placeholders with your task details:
+## Ask
 
 ```text
-/woostack-orchestrate Propose task groups and a delivery plan for the tasks below.
-Include scope, exclusions, real prerequisites, and verification for each group.
-After approval, implement them and deliver pull requests. Do not merge.
-
-<task 1: outcome, acceptance, non-goals, and prerequisites>
-<task 2: outcome, acceptance, non-goals, and prerequisites>
+/woostack-orchestrate Finish these issues:
+https://github.com/acme/app/issues/41
+https://github.com/acme/app/issues/42
+https://github.com/acme/app/issues/45
 ```
 
-You can pass `--issue <canonical tracker URL>` for an existing tracker. Add `local only` or
-`do not push` to narrow delivery. For a goal that still needs requirements work, use [Whiteboard](/docs/guides/whiteboard).
+A plan or a plain list works as well. If you want to approve the split before work starts, say "show me
+the split first".
 
-## 2. Review the plan, then authorize execution
+## What happens
 
-Before edits, worktree allocation, or worker dispatch, Orchestrate proposes the grouping.
-Check that each group has a bounded result, acceptance evidence, and real prerequisites.
-Related inseparable issues can share a PR; one issue can require several PRs. Implementation
-checkpoints do not automatically create more issues, workers, or PRs. A decision or investigation
-issue is not automatically an implementation group. Check its answer, evidence, and decision authority
-before allocating dependent work; a closed issue alone does not establish the decision. Unresolved
-questions block only affected allocation, so independent ready work can still be proposed.
+1. The coordinator reads the tasks and the code, and posts how it will split them: what each pull
+   request delivers, what it depends on, and what runs at the same time. Two small issues may share a
+   pull request, and a large one may need several.
+2. Each pull request gets one worker with its own branch and
+   [worktree](https://git-scm.com/docs/git-worktree), so workers don't overwrite each other.
+3. The coordinator checks each result against the request, sends corrections back to the same worker,
+   and tests the parts together.
+4. Pull requests open ready for review. One that builds on another is
+   [stacked](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests) on it, so each
+   shows only its own changes.
 
-Review the proposed interfaces, safe parallel work, and landing order. Prefer independently
-reviewable results while keeping necessary atomic changes together. A stack can help review even
-when some combined behavior can be verified only at its tip.
+You are asked only when an answer changes what people get. The rest of the work keeps moving while that
+part waits.
 
-For prototype integration, check that each affected assignment receives the approved reference and
-its surface/state coverage. The proposal should resolve material mismatches at an early rendered
-checkpoint before dependent UI expansion and name who will compare the combined flow. The coordinator
-retains responsibility for integrated acceptance, including when Execute is unavailable.
+## Review the result
 
-By default, approval authorizes execution. Revision-only feedback updates the proposal and pauses
-again; explicit approval with revisions proceeds with those changes. You can instead delegate
-bounded execution-planning authority to a named coordinator. It must validate the proposal against
-your delegation and return uncovered choices to you. See [approval rules](/docs/skills/woostack-orchestrate).
-
-## 3. Follow the results and dependencies
-
-Each group has an integrating task owner in its own worktree, normally using Execute. One worker
-can take sequential assignments, but concurrent writers never share a physical workspace.
-Missing worker or isolation capability blocks affected orchestration; it does not authorize
-coordinator implementation in the primary checkout.
-
-Independent ready work can continue while a dependent task waits for a verified prerequisite.
-A prerequisite requires the specified content and contract evidence; a published PR alone is insufficient.
-Material changes to the execution proposal use the same approval boundary as the original plan.
-Routine choices within authority proceed from repository evidence without repeated approval.
-Unresolved consequential behavior stays undecided, not filled with guessed defaults or fallbacks.
-Workers escalate to the coordinator without asking host-blocking questions. The coordinator pauses
-affected work and continues safe independent implementation, required review, healthy checks, and eligible
-requested delivery. It asks a host-blocking question only when all remaining useful authorized work
-depends on the answer. Nonblocking questions return in the final handoff with affected acceptance, a
-recommendation, and a resume condition. A blocked handoff is valid; unmet acceptance is not completion.
-Safety, privacy, permission, publication, and release gates remain binding.
-
-| Result | What to verify |
-| --- | --- |
-| Integrated increment | The combined diff is necessary, within scope, and supported by the relevant checks. |
-| Dependent work released | Its prerequisite content and contract evidence are ready. This can happen before PR publication. |
-| PR published | Publication safeguards passed; GitHub shows the intended head, base, and PR state. A draft may disclose unfinished acceptance. |
-| Group complete | All acceptance criteria, requested delivery, and required native stack membership are verified. |
-
-For an approved prototype, completion includes the
-[full scoped fidelity comparison](/docs/guides/ship-change#compare-an-approved-prototype) on the
-integrated candidate. Separate worker passes or captures do not prove the combined experience matches;
-groups awaiting required integrated comparisons stay incomplete even when their PRs are published.
-Unrelated groups can finish independently.
-
-## 4. Inspect delivery
-
-Root PRs target the approved trunk branch. Dependent PRs target their predecessor's branch and
-require verified native stack registration; a chained base alone is insufficient. New PRs open
-ready for review. A group's PR opens as a draft only when you ask for drafts or when it publishes
-failed or unavailable acceptance. Updates preserve existing readiness unless a change was requested.
-
-In-scope repairs before completion stay with the same task owner and worktree. Repairs after
-completion need a new request. Only humans merge, enable auto-merge, or queue PRs for merge.
-The [coordination reference](/docs/skills/woostack-orchestrate#coordinate) owns recovery and delivery rules.
+The final report lists the pull requests in merge order, what was checked, and what is unfinished.
+Review a stack from the bottom up, and merge in that order. For new screens, compare the combined
+result with the [prototype you approved](/docs/guides/prototype), since separate parts can each look
+right and still not fit together.

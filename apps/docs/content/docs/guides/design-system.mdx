@@ -1,68 +1,40 @@
 ---
-title: Create and maintain a design catalog
-description: Create a project-owned component catalog, inspect drift, or request a specific repair.
+title: Create a design catalog
+description: See your project's real components, states and themes in one place with Design System.
 ---
 
-Use Design System for a live catalog of component variants, states, and interactions. It reuses
-your project's compatible components and tokens without migrating them. Missing controls come from
-Base UI, styled with plain CSS that uses only your tokens. When your tokens come from a JSON
-source, the catalog uses the generated CSS variables or theme and reports a missing token as a gap.
-It never edits the source or generated files, or moves your tokens to JSON unless you ask.
-Component and preview source remain the implementation reference; the catalog does not generate
-code snippets or copy controls.
+Use Design System for a browsable catalog of your components. It shows the ones your app really uses,
+with your own tokens, so it can't drift into a separate set of lookalikes.
 
-You need [the skill installed](/docs/getting-started), repository access, and permission for any
-necessary catalog dependency changes. Send the examples below to your assistant using its
-[skill-loading mechanism](/docs/harnesses#native-skill-invocation).
-
-## Create a catalog
-
-1. Request the coverage you need:
-
-   ```text
-   /woostack-design-system Create a catalog using our DESIGN.md, existing UI
-   exports, and application tokens. Keep changes local.
-   ```
-
-2. Review the declared coverage and exclusions before installation or file creation. If coverage
-   leaves a material choice open, the assistant asks about it. An explicit full-coverage request
-   must not be silently narrowed.
-
-   Existing catalogs stay in place. New catalogs prefer Storybook when its framework integration
-   fits; otherwise the assistant explains the smaller repository-native choice. Catalog callers
-   adapt to public component APIs without changing product components to fit the catalog.
-
-3. Run the recorded development and verification commands. Check search, component links,
-   keyboard and narrow-screen navigation, themes, and representative overlays.
-
-The result should be a working catalog and a report of its location, commands, declared coverage,
-gaps, and component provenance. Command results and browser observations should be reported separately.
-Missing required checks leave verification incomplete.
-
-## Inspect an existing catalog
+## Create one
 
 ```text
-/woostack-design-system inspect the existing catalog
+/woostack-design-system Create a catalog of our UI components.
 ```
 
-This returns a gap and drift report without changing files, dependencies, or generated output.
-Use its findings to choose maintenance scope.
+Before building, the assistant tells you what the catalog will cover and what it leaves out. Say so if
+you want more.
 
-## Request maintenance
+It uses [Storybook](https://storybook.js.org/docs) when that supports your framework, and otherwise
+something small that fits your repository. Components you already have are reused as they are. A missing
+one is made from the current [Base UI](https://base-ui.com/react/overview/quick-start) documentation
+and styled with your tokens. A missing token is reported, not made up.
 
-Name the change and what must remain intact:
+When it's done, run the catalog with the command in the report and try a few dialogs and menus in each
+theme.
+
+## Check an existing one
 
 ```text
-/woostack-design-system Repair the dialog specimen to use our existing public
-Dialog API. Preserve our tokens, other specimens, and product components.
-Keep changes local.
+/woostack-design-system Check our catalog.
 ```
 
-A tooling migration also needs an explicit request. If the change conflicts with an existing API
-or design rule, the assistant reports it instead of overwriting the implementation. Unrelated
-customizations and dependencies stay untouched.
+You get a list of gaps and places where the catalog no longer matches the components. Nothing changes.
 
-Creation and maintenance end with local changes; they create no branches, commits, PRs, or issues.
-Request [Deliver](/docs/skills/woostack-deliver) separately for Git delivery. For arranging existing
-screen sequences rather than catalog components, use [Flow Layout](/docs/skills/woostack-flow-layout).
-See the [Design System reference](/docs/skills/woostack-design-system) for detailed tooling and compatibility rules.
+## Change something
+
+```text
+/woostack-design-system Add the date picker to our catalog.
+```
+
+Only what you name is touched. Changes stay local; ask for a pull request when you want one.
