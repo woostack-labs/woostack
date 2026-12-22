@@ -40,15 +40,10 @@ async function makeFolder(t, files) {
   return { root, source };
 }
 
-async function referenceFiles() {
-  const markdown = await readFile(path.join(SKILL, "references", "review-page.md"), "utf8");
+async function starterFiles() {
   const files = {};
   for (const name of ["proto.js", "app.html", "index.html"]) {
-    const match = new RegExp(
-      `\`${name.replace(".", "\\.")}\`:\\n\\n\`\`\`\\w+\\n([\\s\\S]*?)\\n\`\`\``,
-    ).exec(markdown);
-    assert.ok(match, `review-page.md has a ${name} block`);
-    files[name] = `${match[1]}\n`;
+    files[name] = await readFile(path.join(SKILL, "assets", "review-page", name), "utf8");
   }
   return files;
 }
@@ -58,8 +53,8 @@ const sharePages = (html) =>
     /<script type="application\/json" id="share-pages">([\s\S]*?)<\/script>/.exec(html)[1],
   );
 
-test("the reference review page bundles to one page with the app inside and nothing left to fetch", async (t) => {
-  const { source } = await makeFolder(t, await referenceFiles());
+test("the starter review page bundles to one page with the app inside and nothing left to fetch", async (t) => {
+  const { source } = await makeFolder(t, await starterFiles());
   const report = bundlePrototype({ source, snapshot: "checkpoint 1" });
 
   const html = report.html;
@@ -368,7 +363,7 @@ test("setup writes a static-assets Worker folder and prints the deploy and Acces
 });
 
 test("publishing puts the snapshot at /<prototype>/<snapshot>/ as one page", async (t) => {
-  const { source } = await makeFolder(t, await referenceFiles());
+  const { source } = await makeFolder(t, await starterFiles());
   const worker = await makeWorker(t);
   ready(worker, { now: FIXED });
   const report = publish({
@@ -401,7 +396,7 @@ test("publishing puts the snapshot at /<prototype>/<snapshot>/ as one page", asy
 });
 
 test("re-publishing adds a snapshot and keeps older ones and the Worker files", async (t) => {
-  const { source } = await makeFolder(t, await referenceFiles());
+  const { source } = await makeFolder(t, await starterFiles());
   const worker = await makeWorker(t);
   const setup = ready(worker, { now: FIXED });
   const config = path.join(setup.worker, "wrangler.jsonc");
@@ -436,7 +431,7 @@ test("re-publishing adds a snapshot and keeps older ones and the Worker files", 
 });
 
 test("publishing is blocked before setup, inside the prototype, and over 25 MiB", async (t) => {
-  const { source } = await makeFolder(t, await referenceFiles());
+  const { source } = await makeFolder(t, await starterFiles());
   const fresh = await makeWorker(t);
   assert.throws(
     () => publish({ source, worker: fresh, prototype: "board", snapshot: "v1" }),
@@ -467,7 +462,7 @@ test("publishing is blocked before setup, inside the prototype, and over 25 MiB"
 });
 
 test("publishing refuses until Access is confirmed, even with wrangler.jsonc in place", async (t) => {
-  const { source } = await makeFolder(t, await referenceFiles());
+  const { source } = await makeFolder(t, await starterFiles());
   const worker = await makeWorker(t);
   assert.throws(
     () => publish({ worker, confirmAccess: true }),
