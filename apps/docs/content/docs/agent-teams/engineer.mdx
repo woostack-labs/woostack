@@ -14,12 +14,11 @@ whatever Reviewer finds. It never merges.
   It confirms the work is small and clear with [Whiteboard](/docs/guides/whiteboard). If it is not,
   it stops and asks instead of widening scope.
 - **Dispatch a worker per task.** Each task gets a worker in its own child worktree, started with
-  `orca orchestration worker-start --worktree new-child`. The worker implements and verifies with
-  [Execute](/docs/skills/woostack-execute) and opens the pull request with
-  [Deliver](/docs/skills/woostack-deliver). Your checkout stays untouched.
-- **Open it ready for review.** Deliver opens new pull requests ready for review. It opens a
-  draft only when the request asks for one or when it knowingly publishes unmet or unverified
-  acceptance. If that happens, the worker finishes the work and marks the pull request ready once
+  `orca orchestration worker-start --worktree new-child`. The worker makes the change, checks it, and
+  opens the pull request with [Execute](/docs/guides/ship-change). Your checkout stays untouched.
+- **Open it ready for review.** Execute opens new pull requests ready for review. It opens a
+  draft only when the request asks for one or when a check can't pass yet. If that happens, the
+  worker finishes the work and marks the pull request ready once
   local verification passes. Your stage 1 grant, which lets Engineer open pull requests, covers
   that step. A draft can be green and reviewed and still cannot merge.
 - **Own the pull request.** Engineer follows CI and has the worker fix failures and conflicts until
@@ -109,8 +108,8 @@ pull requests for them, and see each one through CI and review by Reviewer.
 - Watches: GitHub issues in github.com/acme that my owner points me at, assigns, or labels
   for me, plus small fixes my owner or other bots hand me
 - Does: scopes each issue with woostack-whiteboard, stopping to ask if it isn't small and
-  clear. A worker in its own worktree implements and verifies it with woostack-execute,
-  opens a pull request with woostack-deliver, and marks it ready for review
+  clear. A worker in its own worktree implements and verifies it with woostack-execute
+  and opens a pull request that is ready for review
 - Follows through: waits on CI events and has the worker fix failures and conflicts. Hands
   each ready, green pull request to bot:Reviewer with its exact head commit, and has the
   worker fix Reviewer's findings before handing the new head back for a re-review. Reviewer
@@ -132,7 +131,7 @@ pull requests for them, and see each one through CI and review by Reviewer.
 
 - **Connectors:** GitHub, with the Orca app installed on each repository Engineer works in.
 - **Skills:** [Whiteboard](/docs/skills/woostack-whiteboard),
-  [Execute](/docs/skills/woostack-execute), [Deliver](/docs/skills/woostack-deliver), and
-  [Orchestrate](/docs/skills/woostack-orchestrate) for multi-issue work.
+  [Execute](/docs/skills/woostack-execute), and [Orchestrate](/docs/skills/woostack-orchestrate)
+  for multi-issue work.
 - **Review:** [Reviewer](/docs/agent-teams/reviewer) on every pull request. The bot that wrote a
   change is not its reviewer.

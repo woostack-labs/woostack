@@ -1,141 +1,61 @@
 ---
 title: Repository structure and rules
-description: Understand how application ownership, explicit boundaries, and proportionate verification keep changes small and safe.
+description: Where code belongs, which behavior must hold, and how much checking is enough.
 ---
 
-A repository's instructions, architecture, conventions, dependencies, and lockfiles determine how
-work fits into that project. The [recommended stack](/docs/recommended-stack) is an optional technology
-choice; the principles here apply to other stacks too. They do not require agent skills or impose a
-new directory layout.
-
-These principles help determine where a change belongs, which behavior it must preserve, and what
-evidence is enough to trust it. The canonical rules live in
-[implementation patterns](https://github.com/woostack-labs/woostack/blob/main/shared/references/patterns.md),
-[deployment and operations](https://github.com/woostack-labs/woostack/blob/main/shared/references/infrastructure.md),
-and [verification guidance](https://github.com/woostack-labs/woostack/blob/main/shared/references/tdd.md).
-Implementing skills bundle the applicable references; readers do not need to install another
-workflow to use them.
+These principles go with the [recommended stack](/docs/recommended-stack) but work with any technology.
+A repository's own instructions and conventions come first.
 
 ## Code belongs to the application that owns it
 
-Application code starts in its deployable unit. Business logic, data access, authentication, UI,
-and vendor integrations stay with the application that needs them, using its native module and
-manifest conventions. A root workspace coordinates genuinely shared tasks; it does not own every
-app's implementation.
+Business logic, data access, sign-in, screens and vendor integrations stay with the application that
+needs them. The root of the repository only coordinates tasks that are really shared.
 
-Shared packages become useful when multiple applications need the same implementation or contract.
-For example, a web app and a mobile app may share validation and API types while retaining different
-routers and controls. Extracting the shared contract removes a real duplicate. Creating empty
-packages for hypothetical reuse adds a boundary without removing work.
+Make a shared package once a second application needs the same code. A web app and a mobile app may
+share validation and API types while keeping their own routing and controls. An empty package for
+possible reuse adds a boundary and removes no work.
 
-Different technologies do not need matching folder structures. Each application can keep its native
-layout while sharing a technology-neutral contract where a boundary requires one.
+## Boundaries keep outside formats out
 
-## Boundaries isolate outside formats
+Requests, webhooks and vendor APIs carry data in someone else's format. Check it and translate it where
+it enters, so the rest of the application uses its own models. A function is enough; it needn't be a
+class. If the shared format already is your model, check it and skip the translation.
 
-HTTP requests, RPC calls, webhooks, and vendor APIs carry data in formats that may differ from the
-application's own models. Boundary adapters validate input, translate representations, and map errors
-so domain logic does not depend on transport or vendor details. An adapter can be a function or module;
-a class is not required.
+Types catch mistakes in your code. They don't make a request trustworthy, so the server still checks
+what it receives.
 
-For example, a vendor response may need to become an application-owned billing result before business
-logic uses it. If a deliberately shared API contract already is the application's model, validation
-and error handling still matter, but a pass-through mapping layer adds no useful isolation.
+## Compatibility is a promise you make
 
-This rule applies to new or materially changed boundary flows. It is not a reason to migrate untouched
-integrations during an unrelated task. The
-[boundary contract](https://github.com/woostack-labs/woostack/blob/main/shared/references/patterns.md#3-application-boundary-adapters)
-defines the scope, including its exclusion of ordinary in-process calls and database persistence mapping.
+Existing code doesn't prove that someone depends on it, and a `0.x` version doesn't prove that nobody
+does. Decide which interfaces must stay stable and write it down.
 
-## Types and validation protect different boundaries
+For those, keep names, fields and error meanings, and extend them with optional inputs and extra output.
+For the rest, change the callers together with the code and delete the old path. Permission to break an
+interface is never permission to discard stored data.
 
-Static types help catch mistakes within code that participates in type checking. Runtime validation
-checks untrusted values before internal code consumes them. A typed API client does not make a request
-trustworthy at the server.
+## Dependencies are declared where they are used
 
-Related contract types should derive from one source where the selected technology supports it.
-Type helpers remain with their owner until several applications need the same definition. Narrow,
-documented exceptions are different from bypassing checks to make a build pass.
+Each application lists what it uses at run time. The root lists only tools for the whole repository.
+Take versions from the package registry, commit the lockfile, and leave unrelated versions alone.
 
-## Compatibility is a commitment, not an assumption
+## Small changes still have to be safe
 
-The repository's compatibility policy and support window determine which contracts must remain
-stable. Existing code alone does not prove a support commitment, but a `0.x` version or unreleased
-label does not waive one either. Unclear obligations need a decision before a breaking change or
-new compatibility machinery.
+Prefer removing code, then reusing what is there, then the platform or an installed dependency. New code
+comes last. Less code is easier to read and maintain, but validation, error handling, security,
+accessibility and protection against data loss are part of the solution. Two similar checks may guard
+against different failures.
 
-For supported contracts, route identifiers, existing fields, and error meanings remain stable;
-optional inputs, additional output fields, and distinct error codes allow compatible extension.
-An approved break follows the project's migration or versioning policy.
+## Checks match the change
 
-Where compatibility is explicitly unnecessary, callers, tests, and documentation can change together,
-and replaced paths can be removed without aliases for hypothetical consumers. Data preservation is
-separate: permission to break an API does not authorize discarding stored data. The
-[compatibility rules](https://github.com/woostack-labs/woostack/blob/main/shared/references/patterns.md#4-api-compatibility)
-keep these decisions distinct.
+Add a test for new behavior or a bug that could return, not to repeat an existing one. A passing build
+shows that the code compiles, not that a screen works. Pick the check that would notice the failure you
+care about.
 
-## Dependency ownership makes builds reproducible
+## Production has an owner
 
-Each application declares its runtime dependencies. Shared packages declare their own dependencies;
-root tooling belongs there only when it is repository-wide. Package boundaries then reflect
-what actually runs, without relying on another app's accidental installation.
-
-Selected or changed versions come from authoritative current sources, with runtime and peer
-compatibility checked at the consumer. Existing versions and lockfiles stay unchanged when no
-dependency change is needed. A recommendation page or a model's memory is not a dependency-resolution
-record. Lockfiles and integrity metadata preserve the package manager's actual resolution.
-
-## Small changes still preserve safety
-
-Less code is easier to inspect and maintain when it still meets the requirement. Removal, in-tree
-reuse, standard facilities, platform features, and installed dependencies are preferable to another
-helper when they already solve the problem.
-
-Validation, error handling, security, accessibility, and data-loss protections set the lower bound.
-Two checks at different trust boundaries may look repetitive while protecting against different
-failures. Removing one merely to reduce duplication can weaken the system. See
-[Least code, still safe](/docs/concepts/least-code) for the reasoning behind this tradeoff.
-
-## Verification follows the changed behavior
-
-Existing adequate protection is a valid starting point. Additional tests are useful when they cover
-a new behavior, a regression, or a material risk, rather than repeat equivalent assertions.
-Required repository checks remain required; service slowness is not evidence that they passed.
-
-A focused test can prove a function's behavior without proving the deployed application's integration.
-Likewise, a successful build cannot prove that a model followed an instruction. Evidence is strongest
-when the claim matches what the check actually observed. The
-[verification explanation](/docs/concepts/verification) covers these boundaries; the
-[verification guide](/docs/guides/verification) helps select practical checks.
-
-## Production state needs explicit ownership
-
-Schema migrations change persistent state independently of application releases. Ordered,
-version-controlled migrations run through controlled automation with observable failure and recovery.
-Compatibility with the currently deployed app matters because a code rollback does not undo schema
-or data changes.
-
-Production secrets belong in the host secret store. A repository can describe required key names
-without containing their values. Server-side session checks and explicit authorization protect
-private data; client-side routing and indexing controls do not.
-
-Structured telemetry helps explain failures only when credentials and personal data are redacted
-before transmission. Connection limits, retries, backups, and restoration also belong to the
-project's operating design, not implicit framework defaults. See the
-[operations reference](https://github.com/woostack-labs/woostack/blob/main/shared/references/infrastructure.md)
-for the full requirements.
-
-## Applying these principles with Woostack
-
-[Execute](/docs/skills/woostack-execute) handles an authorized bounded implementation, including the
-first slice of a new project. Initial creation checks the target before writing; it does not authorize
-overwriting existing content. [Init](/docs/skills/woostack-init) separately owns project guidance.
-[Whiteboard](/docs/skills/woostack-whiteboard) develops a plan when one is requested.
-
-Once Git exists, [workspace guidance](/docs/concepts/worktrees) governs isolation and ownership.
-Implementing workflows perform requested Git and PR delivery through the shared
-[delivery procedure](https://github.com/woostack-labs/woostack/blob/main/shared/references/delivery.md).
-An ordinary implementation request authorizes local edits and checks, not an automatic push or PR.
-New PRs open ready for review, or as drafts only when requested or when they publish unmet or
-unverified acceptance. Merging remains a human decision. The
-[workflow explanation](/docs/concepts/workflows#authority-boundaries) describes these authority limits.
+- Database changes run in order through the deploy process, never from someone's computer. They must work
+  with the version that is still live, because rolling back code doesn't undo them.
+- Secrets live in the host's secret store. The repository lists only their names.
+- Private data is protected on the server. Hiding a page or a link protects nothing.
+- Logs and error reports leave out credentials and personal data.
+- Backups count once a restore has been tried.

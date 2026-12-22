@@ -17,11 +17,7 @@ const moved = {
   "/docs/agent-teams/project-group-chats":
     "/docs/agent-teams#handoffs-questions-and-status-updates",
   "/docs/hermes": "/docs/agent-teams",
-  "/docs/concepts/memory": "/docs/concepts/context-management",
   "/docs/concepts/building-rules": "/docs/concepts/workflows#authority-boundaries",
-  "/docs/concepts/utilities": "/docs/skills/using-woostack#command-routing",
-  "/docs/skills/woostack-ask": "/docs/skills/using-woostack#command-routing",
-  "/docs/skills/woostack-dream": "/docs/concepts/context-management",
 };
 
 export default defineConfig({

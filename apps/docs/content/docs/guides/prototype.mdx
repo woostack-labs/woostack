@@ -1,176 +1,81 @@
 ---
 title: Prototype a UI change
-description: Refine an existing experience with your assistant before planning its production implementation.
+description: Try a working mockup, compare directions and approve one before it is built.
 ---
 
-Use Prototype to work with your assistant as you would with a designer: inspect the existing
-experience, try a change, and review how it looks and behaves before choosing an engineering plan.
-This guide uses a settings-page redesign. The result is an interactive reference, not production code.
+Use Prototype to see and use a screen before anyone builds it. You get a small web page with made-up data
+that you can click through on a phone or a desktop. It lives outside your project, and your app's code
+isn't touched.
 
-You need [Prototype installed](/docs/getting-started) in your assistant, read access to the existing
-project, and a writable artifact workspace outside it. Browser checks need available preview and
-browser tools. Missing tools limit evidence; the request does not authorize installing tools or
-starting the target application. Examples below are
-[assistant requests](/docs/harnesses#native-skill-invocation), not terminal commands.
-
-## 1. Request the experience change
-
-Describe the user task, the friction, and what must stay intact:
+## Ask
 
 ```text
-/woostack-prototype Redesign our account settings page so people can find and
-edit notification preferences more easily. Inspect the affected source read-only,
-including existing behavior, components, tokens, and relevant tests. Preserve
-current permissions, validation, save, cancel, and recovery behavior unless we
-explicitly agree to a change. Use synthetic data and simulated saves in an
-isolated artifact outside the project. Do not edit or start the application.
+/woostack-prototype Make it easier to find and change notification settings.
+Keep how saving works today.
 ```
 
-Share relevant source and any existing preview you can safely access. Keep investigation focused
-on settings and its dependencies. For a new product, describe the intended experience instead;
-there is no existing baseline to recover.
+Say what is hard now and what must stay. The assistant reads your app for its components, colors and
+current behavior, and builds something that looks like it belongs there. It should point out anything
+that works differently from today.
 
-## 2. Review the baseline and scope
+## Compare directions
 
-Before polishing the proposal, check the assistant's account of the current experience. It should
-identify the affected routes and owning components, relevant state and tests, reusable UI, and source
-revision or local modifications where available. Source facts, runtime observations, and assumptions
-should be distinct. Without access to a running product, appearance and interaction claims about it
-remain unverified.
-
-For settings, confirm what happens to unsaved edits on cancel, which fields each role may edit,
-and how validation and failed saves behave. Separate behavior to preserve, intentionally change,
-simulate, or leave unresolved. An omitted control is not permission to remove its behavior.
-An existing defect can be corrected within agreed authority; it need not become a design constraint.
-Keep material unanswered choices explicit rather than letting demo defaults decide them.
-
-## 3. Compare directions when the choice is open
-
-When the direction itself is undecided, or you want alternatives, ask for a few distinct variants
-instead of one proposal. Skip this step when the direction is settled; refinements stay in one
-prototype.
+When you don't know which way to go, ask for options:
 
 ```text
-Show me three distinct directions for the notification preferences section only.
-Name each direction and the axis it explores before building. Keep the settings
-page around them identical, give every variant the same care, and let me switch
-between them on phone and desktop. Finish with a tradeoff table without picking
-a favorite.
+Show me three different directions for the notification settings.
 ```
 
-A broad brief is narrowed to the decision with the most leverage, with other surfaces offered as
-follow-ups. Expect 3 variants by default and at most 5, each with a descriptive name and a distinct
-axis such as layout, information hierarchy, density, interaction model, personality, or motion.
-Variants that differ only in accent color count as one direction, so a set can shrink when two
-converge.
-
-You review the variants on a review page. A neutral control sidebar on the left switches the
-direction, fires the states that matter for the surface, and switches the page, theme, and motion
-when those apply. Next to it, the same variant appears in a 390 × 844 phone frame and a 1280 × 800
-desktop frame scaled to fit, with the scale in its caption. Every control applies to both frames at
-once. Different variants never appear side by side; you see one at a time at two sizes. Other sizes,
-such as a tablet or a single desktop frame, are used when your project targets them.
+They should differ in something that matters, such as layout or how much is shown at once, not only in
+color. You see one at a time, and get a short table of when each is the right choice and what it costs.
 
 ![Review page for a demo notification preferences prototype: a dark control sidebar on the left with Direction, Fire, Page, Theme, and Motion sections and their shortcut keys, then the first direction in a 390 × 844 phone frame and a 1280 × 800 desktop frame scaled to 69%.](/images/guides/prototype-review-page.webp)
 
-Every button shows its shortcut: `1` to `N` or the left and right arrow keys switch variants, a
-letter fires each state, `P`, `D`, and `M` step through pages, themes, and reduced motion, and `R`
-replays motion when the current variant has it. The page inside the frames also opens on its own at
-any size, with the same shortcuts and URL parameters such as `?v=card&theme=dark`, so a reload or shared link
-reopens the same view. Use it to judge scale, density, and motion at full size. The review page and
-variants live in the artifact workspace; nothing is added to your project.
+The sidebar controls both frames at once:
 
-Every variant is exercised on its own before you review it. The tradeoff table lists each variant,
-its axis, when it is the right choice, and its cost. Select one to refine in place, or ask for a riff:
-a new round of variants around the one you favor. The earlier set is checkpointed first so you can
-return to it. Selecting a variant chooses the snapshot to refine or hand off; it does not change
-production code.
+| Key | Does |
+| --- | --- |
+| `1` to `9`, or the left and right arrows | Switches direction |
+| The letter on a state's button | Shows that state, such as an error |
+| `P`, `D`, `M` | Switches page, theme and reduced motion |
+| `R` | Plays the motion again |
 
-## 4. Refine the same prototype
+Open `app.html` to see the page by itself at full size. The address keeps your choices, so you can reload
+or bookmark an exact view. On a phone, the app fills the screen and the controls are behind a Menu button.
 
-Review a working prototype and give focused feedback. For example:
+## Refine and approve
 
-```text
-Keep this direction. Group notification preferences by channel and make the
-save status clearer. Edit the same prototype rather than regenerating it.
-Compare the proposal with the existing settings behavior, and explain what
-changed since the previous prototype. Show screenshots only where they help
-compare the layout. Exercise cancel, validation, failed save, and retry with
-synthetic data, including whether entered values survive a failure.
-```
+Give feedback as you would to a designer. The assistant changes the same prototype and keeps a copy
+before anything risky, so you can always go back.
 
-Compare the proposal against the product baseline throughout iteration, separately from comparing
-successive prototype revisions. Screenshots help with visual choices; they do not prove that cancel,
-keyboard focus, or recovery works. Review affected interactions and relevant sizes, and ask which
-checks actually ran. A simulated successful save is not production persistence evidence.
+Try the parts that usually go wrong: cancel, an error, a long name, an empty list. Then say which version
+you approve. Approval covers exactly that version, and building it is a separate request.
 
-Before changing an approved direction, exploring a distinct alternative, or attempting a risky
-revision, keep a recoverable source checkpoint. A copy in the task-owned artifact workspace is enough;
-you do not need Git or a version for every edit. Reuse still-valid observations rather than reviewing
-the full screenshot history each time.
-
-## 5. Approve a snapshot and collect the handoff
-
-When the reference answers the experience question, identify the exact snapshot you approve,
-including the selected variant after a comparison, and any remaining limits. Later variants do not inherit that approval. You can also stop with an honest draft.
-Approval does not authorize production implementation, publication, or deployment.
-
-Ask for an inspectable handoff that includes:
-
-- The artifact, its source, approval status, and instructions to reopen it without the original
-  preview process. For another session or agent, provide an authorized attachment or shared artifact;
-  a machine-local path alone is not transferable access.
-- Baseline provenance, reusable components and tokens, preserved behavior, intentional differences,
-  simulations, and unresolved choices with their affected scope.
-- Checks actually performed, their conditions and limits, and remaining production acceptance tied
-  to the owning surfaces and tests discovered during investigation. Separate preserved production
-  behavior from fidelity to the approved presentation and interactions, including material states,
-  responsive behavior, and motion. Missing coverage should describe the needed check, not invent
-  test paths or commands.
-
-For settings, the handoff might show that a simulated failed save preserves entered values while
-still requiring production verification of persistence, permissions, and retry behavior.
-See the [Prototype reference](/docs/skills/woostack-prototype#portable-handoff) for the full contract.
-
-### Share a snapshot as a link
-
-To show the prototype to a collaborator, ask the assistant to publish it:
+## Share it
 
 ```text
-Publish the approved settings prototype so I can share it with a collaborator.
+Publish the approved version so I can share it.
 ```
 
-The first time, the assistant only sets up a Worker folder that serves static files, and stops.
-You deploy it to your project's own Cloudflare account, turn on Cloudflare Access, and confirm
-that a private window gets the sign-in page; until you confirm, the assistant can't publish into
-the folder. After that, the assistant writes each snapshot into the folder, at a path
-such as `/settings/checkpoint-1/`, with every page, script, font, and image inside one page and
-nothing fetched from the internet, and gives you the deploy command. It never deploys or changes
-your Cloudflare account. Cloudflare Access asks each visitor for their email and lets in only
-the people you list. On a phone the app fills the screen and the controls move into a Menu
-button. Each published snapshot stays unchanged, and a later edit becomes a new snapshot beside
-it. See
-[Share prototypes with collaborators](/docs/collaboration/share-prototypes) for the setup, and
-[Publish](/docs/skills/woostack-prototype#publish) for the skill's steps.
+The first time, you set up a small Cloudflare Worker with a sign-in page, so only people you list can
+open the link. [Share prototypes](/docs/collaboration/share-prototypes) has the steps.
 
-## 6. Choose whether to plan or implement
+## Lay out a flow
 
-A useful next step is [Whiteboard](/docs/guides/whiteboard) for an implementation plan based on the
-approved experience. Provide actual access to the reference and handoff, then request:
+To arrange screens on a design canvas, ask for a flow layout:
 
 ```text
-/woostack-whiteboard Plan production implementation of the approved settings
-prototype and handoff I have supplied. Preserve the settled design decisions;
-use this snapshot as the visual and interaction acceptance reference. Preserve
-required production behavior without assuming existing markup or styling must stay.
-Connect acceptance to the existing owning surfaces and tests.
-Keep unresolved consequential choices explicit. Return a plan only; do not
-implement, edit files, or publish issues.
+/woostack-prototype Lay out our sign-up screens as a flow, with the error paths below
+the main path.
 ```
 
-This is a suggested sequence, not a mandatory pipeline. Early requirements exploration can precede
-prototyping. If the approved change is already bounded and understood, you can instead explicitly
-request [Execute to deliver it](/docs/guides/ship-change), supplying the same reference and limits.
-See [Compare an approved prototype](/docs/guides/ship-change#compare-an-approved-prototype) for
-the implementation evidence that closes fidelity acceptance.
-Neither approval nor the handoff starts the next workflow automatically.
+The screens read left to right, each branch sits in its own row, and the screens themselves don't change.
+
+## Build it
+
+```text
+/woostack-execute Build the notification settings prototype I approved.
+```
+
+Include the prototype's folder or link. The finished screen is compared with it before you get the pull
+request.
