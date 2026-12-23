@@ -25,7 +25,7 @@ billing, limits and members stay separate.
 
    | Scope | Permission | Why |
    | --- | --- | --- |
-   | Entire account | Workers: Admin | The first deploy creates the Workers. [Lower it to Editor](https://developers.cloudflare.com/workers/authorization/workers/) on those Workers afterwards. |
+   | Entire account | Workers: Admin | The first deploy creates the Workers. Afterwards, [lower it to Editor](https://developers.cloudflare.com/workers/authorization/workers/), still for the entire account: Custom Domains don't support roles on single Workers yet. |
    | The project's domain | Workers Routes: Edit | Deploys attach the hostnames. |
    | Entire account | D1: Edit | Only if a release applies D1 migrations |
 

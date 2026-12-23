@@ -48,7 +48,6 @@ three decisions:
     {
       "name": "acme/app",
       "labels": ["app-ci"],
-      "priority_labels": ["app-release"],
       "enabled": true,
       "max_concurrent": 2
     }
@@ -83,8 +82,10 @@ We run releases on their own runner. Prefer that wherever pull requests run code
 
 ## Add a second host
 
-Change `mode` to `scaleset` on every host that serves the repository. GitHub then gives each job to exactly
-one host. If hosts use different modes, two runners can start for one job. The
+If the pool runs your releases, first move them to their own runner and remove `priority_labels`, because the
+broker won't start with it in this mode. Then change `mode` to `scaleset` on every host that serves the
+repository. GitHub then gives each job to exactly one host. If hosts use different modes, two runners can
+start for one job. The
 [runner scale set](https://docs.github.com/en/actions/concepts/runners/runner-scale-sets) API is in public
 preview, so its interface may change. If it breaks, set every host back to `poll` and restart the brokers.
 

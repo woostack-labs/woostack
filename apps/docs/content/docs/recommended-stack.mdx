@@ -279,7 +279,9 @@ import { Prompts } from "@posthog/ai";
 import { env, waitUntil } from "cloudflare:workers";
 
 // Starts as the bundled wording. Update it when you move the label.
-let latest = "Answer in plain words and keep it short.";
+let latest: { prompt: string; version?: number } = {
+  prompt: "Answer in plain words and keep it short.",
+};
 
 const prompts = new Prompts({
   personalApiKey: env.POSTHOG_PROMPT_KEY,
@@ -289,10 +291,10 @@ const prompts = new Prompts({
 
 export async function supportTone() {
   const fetched = prompts
-    .get("support-tone", { label: "production", fallback: latest })
-    .then((result) => (latest = result.prompt));
+    .get("support-tone", { label: "production", fallback: latest.prompt })
+    .then(({ prompt, version }) => (latest = { prompt, version }));
   waitUntil(fetched); // a slow answer still arrives, for the next request
-  const timeout = new Promise<string>((resolve) => setTimeout(() => resolve(latest), 2500));
+  const timeout = new Promise<typeof latest>((resolve) => setTimeout(() => resolve(latest), 2500));
   return Promise.race([fetched, timeout]);
 }
 ```
@@ -301,6 +303,8 @@ export async function supportTone() {
   time. Each running copy of the Worker has its own cache and sees a moved label within five minutes.
 - **When PostHog fails or is slow,** the function returns the last wording it fetched, or the bundled wording if
   it has none. The client waits up to ten seconds for an answer, so the example sets a shorter limit.
+- **Send the `version`** with each [measurement](#measure-without-content). It is undefined for the bundled
+  wording.
 - **The key** is a project secret key with only the `llm_prompt:read` scope, stored as a Worker secret.
 - **A label moves everyone at once.** To compare two versions on real users first, run a
   [prompt experiment](https://posthog.com/docs/prompt-management/prompt-experiments).
