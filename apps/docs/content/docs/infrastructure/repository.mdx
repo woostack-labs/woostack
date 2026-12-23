@@ -1,0 +1,64 @@
+---
+title: Repository structure
+description: Where code goes in a repository that several agents change at once, and which rules a machine should enforce.
+---
+
+```text
+acme/app
+├── AGENTS.md            rules an agent can't work out from the code
+├── apps/
+│   ├── site/            public site
+│   ├── app/             signed-in app
+│   └── api/             API, database schema and migrations
+├── packages/
+│   ├── contracts/       API types, used by app and api
+│   └── tokens/          design tokens, used by site and app
+├── package.json         repository-wide tools and one `verify` script
+└── pnpm-lock.yaml
+```
+
+This layout fits the [recommended stack](/docs/recommended-stack), but the rules work with any technology.
+They rest on our experience, except where a source is linked.
+
+## Boundaries
+
+- **An app owns its code.** Business logic, data access and vendor integrations stay in the app that needs
+  them. Two agents working on different apps then rarely touch the same file.
+- **A package needs two users.** Create it when a second app needs the code. Before that, it adds a boundary
+  and saves no work.
+- **Outside data is checked where it enters.** Requests, webhooks and vendor responses are validated and
+  turned into your own types at the edge. Types catch mistakes in your code but can't check what a request
+  contains.
+- **Dependencies are declared where they are used.** The root holds only tools for the whole repository.
+- **Stable interfaces are written down.** Only add to those. For everything else, change the callers in the
+  same pull request and delete the old path. Neither rule allows discarding stored data.
+
+## Turn rules into checks
+
+Agents can miss a written rule, so enforce the ones that matter with a check. OpenAI's team does this too:
+when documentation falls short, they
+[promote the rule into code](https://openai.com/index/harness-engineering/).
+
+| Rule | Enforce it with | Catches |
+| --- | --- | --- |
+| Apps don't import each other | A lint rule on import paths | A shortcut that ties two apps' releases together |
+| Styles use design tokens | [Token lint rules](/docs/recommended-stack#lint-every-consumer) | Colors and sizes the agent made up |
+| Generated files match their source | Rebuild in CI, then fail if `git status --porcelain` prints anything | A hand edit, or a forgotten rebuild |
+| Dependencies are locked | `pnpm install --frozen-lockfile` | A version nobody reviewed |
+| `main` only takes checked code | Required status checks on the branch | A merge with a failed or missing check |
+
+Put every check a pull request needs behind one `verify` script, so agents run what CI runs and a new rule has
+one place to go.
+
+Keep `AGENTS.md` for what is left: unusual commands, decisions the code doesn't show, and limits. In one
+[study of context files](https://arxiv.org/abs/2602.11988), they didn't generally raise success and added
+over 20% to cost. Agents did follow them, and repository overviews didn't help.
+
+## Production
+
+- Migrations run in order through the release, never from someone's computer. Each one must work with the
+  version that is still live, because rolling back code doesn't undo it.
+- Secrets live in the host's secret store. The repository lists only their names.
+- Private data is protected on the server. Hiding a page doesn't protect its data.
+- Logs leave out credentials and personal data.
+- A backup doesn't count until you've restored from it.

@@ -8,7 +8,7 @@ import { TeamOrganization } from "@/components/guides/team-organization";
 This section describes a five-bot engineering team that runs on [Orca bots](https://orca.dev/docs/bots):
 **Steward**, **Engineer**, **Reviewer**, **Gatekeeper**, and **Sentinel**. Each bot owns one stage
 of the path from an owner's request to a merged, deployed, and watched change. The bots install
-[WooStack agent skills](/docs/getting-started) in their coding agents and use them for planning,
+[WooStack agent skills](/docs/skills) in their coding agents and use them for planning,
 implementation, and delivery.
 
 WooStack does not ship a bot runtime or installer. Orca hosts the bots, their chats, memory,
@@ -196,9 +196,9 @@ its changes.
 
 The bots use the same skills you would use in a coding session:
 
-- Steward uses [Whiteboard](/docs/guides/whiteboard) to explore requirements and write issues.
-- Engineer's workers use [Execute](/docs/guides/ship-change) to make a change, check it, and open its
-  pull request. For multi-issue work, Engineer uses [Orchestrate](/docs/guides/coordinate-work).
+- Steward uses [Whiteboard](/docs/skills/woostack-whiteboard) to explore requirements and write issues.
+- Engineer's workers use [Execute](/docs/skills/woostack-execute) to make a change, check it, and open its
+  pull request. For multi-issue work, Engineer uses [Orchestrate](/docs/skills/woostack-orchestrate).
 - Reviewer needs no WooStack skill. It reads each diff itself and asks read-only specialist
   subagents only the questions that could change its verdict.
 - Sentinel uses [Debug](/docs/skills/woostack-debug) for read-only root-cause analysis.

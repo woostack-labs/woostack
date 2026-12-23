@@ -25,8 +25,8 @@ test("unset origin uses the production site, not localhost", () => {
 test("explicit build origin resolves relative social images", () => {
   assert.equal(configuredOrigin("https://preview.example.com"), "https://preview.example.com/");
   assert.equal(
-    new URL("/og/docs/getting-started/image.png", getSiteOrigin("https://docs.example.com/")).href,
-    "https://docs.example.com/og/docs/getting-started/image.png",
+    new URL("/og/docs/skills/image.png", getSiteOrigin("https://docs.example.com/")).href,
+    "https://docs.example.com/og/docs/skills/image.png",
   );
 });
 

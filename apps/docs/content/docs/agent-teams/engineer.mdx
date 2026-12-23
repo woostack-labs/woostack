@@ -11,11 +11,11 @@ whatever Reviewer finds. It never merges.
 ## Responsibilities
 
 - **Accept bounded work.** Engineer takes handoffs from Steward and Sentinel, and requests from you.
-  It confirms the work is small and clear with [Whiteboard](/docs/guides/whiteboard). If it is not,
+  It confirms the work is small and clear with [Whiteboard](/docs/skills/woostack-whiteboard). If it is not,
   it stops and asks instead of widening scope.
 - **Dispatch a worker per task.** Each task gets a worker in its own child worktree, started with
   `orca orchestration worker-start --worktree new-child`. The worker makes the change, checks it, and
-  opens the pull request with [Execute](/docs/guides/ship-change). Your checkout stays untouched.
+  opens the pull request with [Execute](/docs/skills/woostack-execute). Your checkout stays untouched.
 - **Open it ready for review.** Execute opens new pull requests ready for review. It opens a
   draft only when the request asks for one or when a check can't pass yet. If that happens, the
   worker finishes the work and marks the pull request ready once

@@ -7,7 +7,8 @@
   because they run wherever the skill is installed.
 - `apps/docs/` is the documentation site: Astro and Fumadocs on a Cloudflare Worker. Guides are written in
   `content/docs/`. `scripts/gen-skills.mjs` makes a page from each `SKILL.md` before every build and stops
-  the build when a skill's header or links are broken.
+  the build when a skill's header or links are broken. After the build, `linkinator` follows every
+  internal link and anchor in the finished pages and fails on a dead one.
 
 Every page is a static file. The Worker only answers requests that ask for Markdown.
 

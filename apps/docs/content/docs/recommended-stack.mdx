@@ -1,101 +1,87 @@
 ---
-title: Overview
-description: Understand the recommended architecture for TypeScript web applications and when to add mobile or desktop apps.
+title: Recommended stack
+description: TypeScript choices for a public site, a signed-in app and an API, picked so that agents get fast, clear failures.
 ---
 
-import { StackRuntimeDiagram, StackDeliveryDiagram } from "../../components/stack-diagrams";
+import { StackRuntimeDiagram } from "@/components/stack-diagrams";
 
-This stack is a starting point for a TypeScript product with a public website, a signed-in
-web application, and an API. It favors static public content and a client-rendered app,
-each deployed as its own Worker in the project's own Cloudflare account. Mobile and desktop apps are optional additions.
+Use this stack for a new product with a public site, a signed-in app and an API. Keep what you have in an
+existing repository. We favor types shared across the network, static output and tools that fail loudly,
+because agents fix what a check reports.
 
-These are recommendations, not requirements for using Woostack. Existing repositories keep
-their selected technologies and conventions. This documentation site itself uses Astro
-and Fumadocs; its implementation and deployment are described in the
-[docs app README](https://github.com/woostack-labs/woostack/blob/main/apps/docs/README.md).
-
-For deployment steps, see [Deploy to Cloudflare Workers](/docs/guides/deploy-cloudflare).
-For the engineering principles behind application boundaries, see
-[Repository structure and rules](/docs/concepts/repository-rules).
-
-## Stack
-
-The core web stack separates public content, interactive application screens, and server-side
-work. Optional tools address specific needs rather than becoming dependencies of every project.
-Package versions belong in the consuming project's manifests and lockfile; this list is not a
-certified compatibility matrix.
-
-| Responsibility | Recommendation | Role |
-| --- | --- | --- |
-| Language and tooling | TypeScript, ES modules, Node.js | Node runs local tooling and Node deployments; Workers has its own runtime. |
-| Workspace | pnpm workspaces | Keeps app dependencies separate. Turborepo is optional when cross-app task orchestration and caching help. |
-| Public site | Astro | Prerenders marketing pages, blog posts, and other public content. |
-| Web application | React, Vite, standalone TanStack Router | Provides client-rendered screens, typed navigation, and URL state. TanStack Start is not part of this recommendation. |
-| Remote data | TanStack Query, oRPC | Query manages remote-data caching; oRPC supplies typed API calls. |
-| API | Hono, oRPC, Zod | Handles HTTP requests, procedures, and runtime input validation. |
-| Database | Neon PostgreSQL, Drizzle ORM, Drizzle Kit, pg | Stores application data; Drizzle Kit owns migrations. Hyperdrive pools Workers connections. |
-| Authentication | Managed Neon Auth | Provides managed authentication; the API still verifies sessions and enforces authorization. |
-| Web UI | Base UI primitives, plain CSS (CSS modules or stylesheets), JSON design tokens | Supplies accessible web controls styled only through CSS variables generated from [design tokens](#styling-and-design-tokens). |
-| Documentation | Fumadocs with Astro | Adds documentation layouts, MDX content, and static search to the public site. |
-| Deployment | Cloudflare Workers, Wrangler, GitHub Actions | Deploys each app as its own Worker, in one Cloudflare account per project, from one release workflow. |
-
-Supporting tools depend on what the product needs:
-
-| Need | Recommendation |
+| Part | Use |
 | --- | --- |
-| Native mobile | React Native, Expo, Expo Router; DOM components for selected web screens |
-| Native bottom sheets | [`@swmansion/react-native-bottom-sheet`](#mobile-apps) |
-| Desktop apps | [Tauri](#desktop-apps) with React/Vite |
-| Design token builds | [Style Dictionary](#one-json-token-source) |
-| Component catalog | Storybook with React/Vite |
-| UI utilities | Recharts, date-fns, Embla Carousel, or React Day Picker where needed |
-| Translated application UI | i18next and react-i18next |
-| AI features | TanStack AI with direct provider adapters |
-| Transactional email | [Resend](#transactional-email) |
-| Web payments and subscriptions | [Stripe](#web-payments-and-subscriptions) |
-| Product analytics | [PostHog](#product-analytics) |
-| Revenue, costs, and profit | [OpenProfit](#product-profitability) |
-| App and component tests | Vitest, React Testing Library with a DOM environment |
-| Critical browser journeys | Playwright |
-| Standalone Node script tests | Native Node.js test runner and tsx, without duplicating Vitest suites |
-| Linting and formatting | Oxlint, Oxfmt; [token-only rules](#lint-every-consumer) in Stylelint for CSS and in Oxlint for React Native styles |
-| Local infrastructure | Docker Compose, PostgreSQL, a local HTTPS Better Auth fixture, Wrangler |
+| Language and workspace | TypeScript, ES modules, Node.js, pnpm workspaces. Turborepo when task caching pays off. |
+| Public site, blog, docs | Astro, with Fumadocs for documentation |
+| Web app | React, Vite, TanStack Router and TanStack Query. Not TanStack Start. If you also need a phone app, [Expo can build both](#mobile). |
+| API | Hono, oRPC, Zod |
+| Database | Neon PostgreSQL, Drizzle ORM, Drizzle Kit, `pg`, through Hyperdrive |
+| Sign-in | [Managed Neon Auth](https://neon.com/docs/auth/overview) |
+| Interface | [Base UI](https://base-ui.com/react/overview/quick-start), plain CSS and [design tokens](#design-tokens) |
+| Hosting | Cloudflare Workers, Wrangler, GitHub Actions: [how to deploy](/docs/infrastructure/cloudflare) |
 
-A local auth fixture supports development without proving managed-auth integration. Trusted
-preview checks cover the production provider, callbacks, and cookie behavior.
+Add these when the product needs them:
 
-## Styling and design tokens
+| Need | Use |
+| --- | --- |
+| Mobile | [React Native, Expo, Expo Router](#mobile) |
+| Desktop | [Tauri](#desktop) around the same web app |
+| AI features | [TanStack AI](#ai-features) with direct provider adapters |
+| Component catalog | Storybook |
+| Charts, dates, carousels, date pickers | Recharts, date-fns, Embla Carousel, React Day Picker |
+| Translation | i18next and react-i18next; [Astro's i18n routing](https://docs.astro.build/en/guides/internationalization/) for public URLs |
+| Email | [Resend](https://resend.com/docs/introduction), from its own sending subdomain |
+| Payments | [Stripe Checkout](https://docs.stripe.com/payments/checkout) and the [customer portal](https://docs.stripe.com/customer-management) |
+| Product analytics | [PostHog](https://posthog.com/docs/product-analytics) |
+| Profit per product | [OpenProfit](https://openprofit.dev/) |
 
-[Base UI](https://base-ui.com/react/overview/quick-start) supplies unstyled, accessible controls.
-Style them with plain CSS: CSS modules or ordinary stylesheets that read shared design tokens.
+These choices rest on our experience, not a benchmark.
 
-### One JSON token source
+## What checks it
 
-Keep every color, spacing step, font size, line height, radius, shadow, and z-index in a
-`packages/tokens` workspace package, as JSON in the
-[Design Tokens Community Group format](https://www.designtokens.org/). Each token has a `$value`
-and a `$type`, and can refer to another token with an alias such as `{color.amber.500}`. Light,
-dark, and other modes such as high contrast are explicit sets of tokens in that source.
+| Check | Catches | Can't see |
+| --- | --- | --- |
+| TypeScript, with oRPC types shared by app and API | An API change that breaks a caller | What a request really contains |
+| Zod at every entry point | Malformed requests, webhooks and model output | Valid data the user isn't allowed to touch |
+| Oxlint and Oxfmt | Known bug patterns; diffs full of formatting | Wrong behavior |
+| [Token lint rules](#lint-every-consumer) | Colors and sizes the agent invented | A valid token in the wrong place |
+| Vitest and React Testing Library | Wrong logic and component states | Routing, sign-in, real layout |
+| Playwright on the built apps | Journeys that break even though every part passes | The real sign-in provider and hostnames |
+| [Production check after each release](/docs/infrastructure/cloudflare#prove-it-is-live) | Hostname, cookie, callback and route mistakes | Problems before users can meet them |
+| [Capped evals](#check-a-prompt-or-model-change) | A prompt or model change that makes answers worse | Cases nobody put in the set |
 
-CSS can't be read by React Native, native Swift or Kotlin code, or a design tool. JSON can, so
-one build turns the source into each platform's format. Changing a value once updates every
-platform, and adding a framework or language means adding an output, not rewriting the design
-system. [Style Dictionary](https://styledictionary.com/) reads this format from version 4 on;
-an equivalent generator works too. The package's build generates:
+Use Node's test runner with `tsx` for standalone scripts. Run PostgreSQL in Docker Compose for local tests,
+with a local Better Auth server standing in for sign-in. The stand-in tests your code, not Neon Auth, so check
+login, session restore and logout against the real service before a release.
 
-- CSS custom properties for the web, such as `--color-text` or `--space-2`.
-- A typed TypeScript export for JavaScript consumers.
-- A React Native theme, with pixel lengths as numbers and colors React Native parses, when the
-  project has a native app.
-- Swift, Kotlin, or design-tool outputs only when a project needs them.
+## Runtime architecture
 
-Generated files start with a "do not edit" header. Change the JSON and rebuild instead. Commit
-the generated files, and have CI run the token build and fail when it changes them, for example
-with `test -z "$(git status --porcelain packages/tokens/dist)"`. Unlike `git diff --exit-code`,
-it also catches a new output file that was never committed. Component styles refer to the
-generated tokens, such as `var(--space-2)` in CSS, and never repeat raw values.
+<StackRuntimeDiagram id="stack-runtime" />
 
-A minimal source, with primitives in one file and each mode in its own:
+- **One account per project.** Account-wide permissions, such as D1's, then can't reach another product.
+- **One origin for app and API.** The session cookie stays on `app.example.com` and app calls need no CORS.
+  The public site is another origin, so its calls to the API need a CORS policy.
+- **One Worker per app.** The app and its API ship and roll back together, so they can't drift apart. A tab
+  opened before a release keeps running the old app, so the API must still work with the previous version.
+- **The API decides access.** It verifies the session and checks permission on every request. TanStack Query
+  only caches data; it doesn't protect it.
+- **The public site and any extra app each get their own Worker**, on a subdomain or a path. A
+  [Cher Ami](https://github.com/woostack-labs/cherami) feedback board on `feedback.example.com` can then ship
+  without touching the product. One of ours still serves its public site from the app's Worker.
+
+Astro builds public pages ahead of time, so readers and crawlers get the content without JavaScript. Add
+[islands](https://docs.astro.build/en/guides/framework-components/) for interactive parts, and
+request-time rendering only for a public page that must be fresh on every request.
+
+## Design tokens
+
+Agents tend to write `13px` or `#3a3a3c` where a design has a scale. A utility framework limits that by
+construction. Plain CSS doesn't, so keep every color, space, font size, radius, shadow and z-index in one
+JSON source and make lint reject anything else.
+
+JSON works for the web, React Native, Swift, Kotlin and design tools, so one change reaches every platform. Use
+the [Design Tokens Community Group format](https://www.designtokens.org/), with shared values in one file
+and each theme in its own:
 
 ```jsonc
 // packages/tokens/tokens/base.tokens.json
@@ -120,9 +106,8 @@ A minimal source, with primitives in one file and each mode in its own:
 }
 ```
 
-The build script runs Style Dictionary once per mode. Its built-in `css/variables` format writes
-the CSS. A small custom format writes a nested object typed with `as const`, and a custom
-transform turns lengths into numbers for React Native:
+[Style Dictionary](https://styledictionary.com/), or a generator of your own, turns these files into CSS
+variables, a typed TypeScript object, and a React Native theme with numbers for lengths:
 
 ```js
 // packages/tokens/build.mjs
@@ -145,6 +130,7 @@ StyleDictionary.registerTransform({
 });
 
 for (const mode of ["light", "dark"]) {
+  const inMode = (token) => token.filePath.endsWith(`${mode}.tokens.json`);
   const sd = new StyleDictionary({
     source: ["tokens/base.tokens.json", `tokens/${mode}.tokens.json`],
     platforms: {
@@ -154,8 +140,7 @@ for (const mode of ["light", "dark"]) {
         files: [{
           destination: `${mode}.css`,
           format: "css/variables",
-          // Primitives go in :root once; the dark file holds only its overrides.
-          filter: mode === "light" ? undefined : (token) => token.filePath.endsWith(`${mode}.tokens.json`),
+          filter: mode === "light" ? undefined : inMode, // the dark file holds only its overrides
           options: { selector: mode === "light" ? ":root" : '[data-theme="dark"]' },
         }],
       },
@@ -175,42 +160,15 @@ for (const mode of ["light", "dark"]) {
 }
 ```
 
-The same `space.2` token comes out in each platform's form:
-
-```css
-/* dist/light.css */
-/**
- * Do not edit directly, this file was auto-generated.
- */
-
-:root {
-  --color-amber-500: #f59e0b;
-  --color-neutral-0: #ffffff;
-  --color-neutral-900: #18181b;
-  --color-text: #18181b;
-  --color-accent: #f59e0b;
-  --space-2: 8px;
-}
-```
-
-```ts
-// dist/light.ts has space: { "2": "8px" }; dist/light.native.ts has the number:
-export const theme = {
-  "color": { /* … */ "text": "#18181b", "accent": "#f59e0b" },
-  "space": { "2": 8 }
-} as const;
-```
+`space.2` becomes `--space-2: 8px` in `light.css`, `"8px"` in `light.ts` and `8` in `light.native.ts`. Commit
+the output, and have CI rebuild it and
+[fail if anything changed](/docs/infrastructure/repository#turn-rules-into-checks).
 
 ### Lint every consumer
 
-A utility framework's fixed scale stops styles from drifting to arbitrary values like `13px` or
-`#3a3a3c`, which AI-written styles tend toward. Plain CSS and React Native styles have no such
-scale, so lint rules enforce the tokens instead, in every place styles are written.
-
-Oxlint doesn't lint CSS, so run Stylelint with
-[`stylelint-declaration-strict-value`](https://www.npmjs.com/package/stylelint-declaration-strict-value)
-in CI next to Oxlint. It fails on raw values for the token properties and accepts only `var(--…)`
-and the listed keywords. A minimal `.stylelintrc.json`:
+Oxlint doesn't check CSS, so run Stylelint with
+[`stylelint-declaration-strict-value`](https://www.npmjs.com/package/stylelint-declaration-strict-value).
+This `.stylelintrc.json` accepts only variables and the listed keywords for the properties that have tokens:
 
 ```json
 {
@@ -218,17 +176,8 @@ and the listed keywords. A minimal `.stylelintrc.json`:
   "rules": {
     "scale-unlimited/declaration-strict-value": [
       [
-        "/color$/",
-        "fill",
-        "stroke",
-        "/^(margin|padding)/",
-        "/gap$/",
-        "font",
-        "font-size",
-        "line-height",
-        "/radius$/",
-        "box-shadow",
-        "z-index"
+        "/color$/", "fill", "stroke", "/^(margin|padding)/", "/gap$/", "font", "font-size",
+        "line-height", "/radius$/", "box-shadow", "z-index"
       ],
       {
         "expandShorthand": true,
@@ -240,422 +189,176 @@ and the listed keywords. A minimal `.stylelintrc.json`:
 }
 ```
 
-The list covers colors, `fill` and `stroke`, margin, padding and gaps, fonts and line heights,
-radii, shadows, and z-index. `expandShorthand: true` also checks the matching parts of shorthands
-such as `background`, `border`, `outline`, and `font`, so `border: 1px solid #000` fails while
-`border: var(--border-width) solid var(--color-border)` passes. `ignoreFunctions: false` rejects
-raw functions such as `rgb()` and `calc()`; define a token for any computed value. The rule doesn't
-check custom property definitions, so the generated token CSS can hold the raw values.
+It reports `font-size: 13px`, `border: 1px solid #000`, `color: rgb(0 0 0)` and `padding: calc(1px + 2px)`. It
+allows raw values where a variable is defined, so the generated CSS passes.
 
-```css
-/* Valid */
-.button { padding: var(--space-2) var(--space-3); }
+React Native styles are TypeScript, so Oxlint checks them through its
+[JS plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins), which are in alpha:
 
-/* Invalid: raw font size */
-.button { font-size: 13px; }
+```json
+{
+  "jsPlugins": ["eslint-plugin-react-native"],
+  "rules": { "react-native/no-color-literals": "error" }
+}
 ```
 
-React Native styles are TypeScript, so Oxlint checks them. It has no built-in rule for raw style
-values, but its [JS plugins](https://oxc.rs/docs/guide/usage/linter/js-plugins.html), which are
-in alpha, load ESLint plugins. `no-color-literals` from
-[`eslint-plugin-react-native`](https://www.npmjs.com/package/eslint-plugin-react-native) fails on
-raw colors in styles. No published rule covers raw sizes, so add a small local plugin rule for
-the same properties as the Stylelint list. Inside `StyleSheet.create`, it reports literal values
-for color properties, margin, padding and gaps, `fontSize`, `lineHeight`, radii, shadows, and
-`zIndex`, except `0` and `transparent`. Properties without tokens, such as `flex: 1`,
-`opacity: 0.5`, or `aspectRatio: 1`, still pass. Token properties then accept only values from
-the generated theme, such as `theme.space[2]`.
+The plugin no longer gets regular releases, but its color rule still works. We found no published rule for
+sizes, so write a small local one that rejects number literals for spacing, type and radius. Two of our
+products have rules like these for their apps. None of our products lints its public site's CSS yet.
 
-## Application boundaries and rendering
+## Mobile
 
-The public site and signed-in app have different readers and rendering needs. Separate workspace
-apps let each use an appropriate renderer while sharing UI or contracts where there is real reuse.
+Build a phone app when app stores or native interaction matter, and go straight to Expo. Going through
+Capacitor first means a second migration later. That leaves two good ways to build the web app:
 
-Astro owns public routes such as `/`, `/pricing/`, `/blog/`, and `/docs/`.
-[Static generation](https://docs.astro.build/en/guides/on-demand-rendering/) produces their HTML
-at build time. Readers and crawlers receive the main content without waiting for client JavaScript.
-[React islands](https://docs.astro.build/en/guides/framework-components/) add interactive sections,
-such as a pricing calculator, without making every page a single-page application (SPA).
-
-The React/Vite app uses
-[standalone TanStack Router](https://tanstack.com/router/latest/docs/framework/react/installation/with-vite)
-for navigation. After loading the app shell, the browser renders screens and requests data from the
-API. This suits signed-in workflows that do not need search indexing. TanStack Query caches server
-data in the client; it does not replace server-side authorization or database consistency.
-
-Request-time server-side rendering (SSR) is a separate choice for public pages whose initial HTML
-needs fresh or request-specific data. It adds an adapter and server-handler integration. A different
-client router alone does not supply SSR, and static public content does not need SSR on every request.
-
-### Blogs and documentation
-
-Git-backed Markdown in [Astro Content Collections](https://docs.astro.build/en/guides/content-collections/)
-is the blog default. Posts live with the public site and produce complete article HTML under
-`/blog/`. MDX is useful when a post needs embedded components; plain Markdown keeps ordinary writing
-independent of component imports.
-
-A small content schema can require `title`, `description`, and `pubDate`, default `draft` to `false`,
-and leave update dates, tags, and cover images optional. Shared layouts own article styling and
-metadata. Filename-derived content IDs can supply URLs, but a renamed published URL needs a redirect.
-
-Publication filters matter at every output boundary. A draft excluded only from the index can still
-have a published page. Routes, indexes, RSS, sitemaps, and search must agree on which posts are public.
-Future-dated posts need the same treatment when scheduling is supported. Static output changes only
-after a build and deployment; a publication date alone cannot trigger a release.
-
-[Fumadocs with Astro](https://www.fumadocs.dev/docs/manual-installation/astro) brings documentation UI
-and MDX components into the same public-site build under `/docs/`. Prerendered articles and a
-[static search index](https://www.fumadocs.dev/docs/deploying/static) avoid a separate documentation
-server. The search index belongs on the public host, outside the app-only `/api` namespace.
-
-A CMS helps authors who need browser editing, media management, or editorial releases
-independent of repository changes. It changes the authoring workflow without necessarily changing
-static rendering.
-
-## Runtime architecture
-
-Each project gets **its own Cloudflare account**, and each app in it is **its own Worker**:
-
-| Worker | Attached to | Responsibility |
+| Web app | Choose it when | Cost |
 | --- | --- | --- |
-| Landing | `example.com`, as a Custom Domain | Astro public site, including blog and documentation |
-| App | `app.example.com`, as a Custom Domain | React app |
-| API | `app.example.com/api/*`, as a zone route | Hono API on the app's origin |
-| Optional extras | Their own subdomain or path | Separate apps, such as a [Cher Ami](https://github.com/woostack-labs/cherami) feedback board on `feedback.example.com` |
+| Expo builds both | The same screens work on a phone and in a browser. We chose this for simplicity: each screen is written once. | The browser gets a phone app's components and conventions |
+| Separate React and Vite app | The web app needs its own layouts, such as dense tables or keyboard-driven work, or libraries that need the DOM | Each screen is built twice |
 
-<StackRuntimeDiagram id="stack-runtime" />
+Both build to static files, so they [deploy the same way](/docs/infrastructure/cloudflare).
 
-Workers and D1 token permissions apply to a whole account. In a shared account, one project's
-deploy token can change another project's Workers and data. A separate account limits each token
-to its project, and gives each project its own billing, usage limits, and member access.
+- **With separate apps, share** business logic, validation, API types, translations and tokens. Keep
+  navigation and device code apart.
+- **Reuse a web screen** inside the native app with
+  [Expo DOM components](https://docs.expo.dev/guides/dom-components/). They run in a WebView, so rebuild
+  lists, forms and gestures natively first.
+- **Bottom sheets:** wrap
+  [`@swmansion/react-native-bottom-sheet`](https://docs.swmansion.com/react-native-bottom-sheet/) in one
+  shared component. It runs gestures in native code, works on the web and lets you supply your own sheet
+  surface. It needs React Native 0.82 or later.
+- **Release** with [EAS Build](https://docs.expo.dev/deploy/build-project/) and
+  [EAS Submit](https://docs.expo.dev/deploy/submit-to-app-stores/). A website in a native shell can fail
+  Apple's [minimum functionality rule](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality).
 
-A visitor opens a public page on the root host, then follows a link to the app subdomain.
-The app loads its shell and calls `/api/*` on its own origin. Hono verifies the session and
-authorization before accessing protected data. Database credentials stay on the server.
+The phone app calls the API by its full HTTPS address, so cookies and redirects behave differently from the web.
+Before you move any screens, prove login, session restore, one authenticated request and logout on a real
+device. A simulator or a web build can hide failures there.
 
-The API Worker is attached to the app host through a
-[zone route](https://developers.cloudflare.com/workers/configuration/routing/routes/). A route takes
-precedence over a Custom Domain on the same hostname, so `/api/*` reaches the API and every other
-path reaches the app. The app and API share one origin: the session cookie stays scoped to
-`app.example.com` and app calls need no CORS. The root host is a different origin, so public-site
-browser calls to the API need an explicit CORS policy. Authentication callbacks must match the app origin.
+## Desktop
 
-The landing and app Workers serve only static assets, so their requests run no Worker code.
-The landing Worker returns 404 for missing pages and files. The app Worker returns its shell for
-any path without a matching file, so client-side routes load on reload.
+[Tauri](https://v2.tauri.app/) wraps the built web app in the system's WebView. Keep the API and secrets on
+Cloudflare, and give each window only the
+[capabilities](https://v2.tauri.app/security/capabilities/) it needs. WebViews differ, so test the packaged
+app on every system you ship to; see [distribution](https://v2.tauri.app/distribute/) for signing.
 
-Separate Workers deploy and roll back on their own. An optional extra, such as a feedback board,
-ships without touching the app. A release that changes both the app and the API is two deployments,
-so the API must stay compatible with the app version that is live.
+## AI features
 
-An extra Worker can take its own subdomain as a Custom Domain, or a path on an existing host
-through a zone route, such as `example.com/feedback/*`, if the app supports serving under a base path.
+[TanStack AI](https://tanstack.com/ai/latest/docs/getting-started/overview) gives typed streaming and tool
+calls through direct adapters such as `@tanstack/ai-anthropic`. Call it from an authenticated API route, and
+keep keys in Worker secrets, never in `VITE_*` or `EXPO_PUBLIC_*`. React Native needs an absolute URL and the
+[XHR transport](https://tanstack.com/ai/latest/docs/getting-started/quick-start-react-native).
 
-### Source apps and releases
+Add a gateway such as [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) when easier provider switching
+or a single bill is worth another service in the request path.
 
-The diagram uses example paths for a downstream application, not this repository's layout.
+### Check a prompt or model change
 
-<StackDeliveryDiagram id="stack-delivery" />
+Types and tests can't tell you that answers got worse, and production metrics show only cost, speed and
+errors. Before promoting a change:
 
-One GitHub Actions release workflow builds and verifies every app, then deploys each Worker with
-Wrangler and one API token scoped to the project's account. Database migrations remain an explicit
-release step with their own compatibility and recovery requirements. A Worker rollback does not
-undo a database migration.
+1. Keep a set of invented cases in the repository, each with the properties its output must have. Never copy
+   a real prompt, reply or document into it.
+2. Run it by hand against the current and new versions, with a cap on cases and spending. A run that hits
+   the cap is incomplete, not passed.
+3. Score with code first: valid schema, required values, correct tool calls, length. Then have a person
+   compare a sample side by side.
+4. Promote only if nothing regressed, and record both results in the pull request.
 
-## Mobile apps
+When a user gets a bad answer, add an invented case that fails the same way, then fix it.
 
-A React/Vite web app, with PWA capabilities where needed, is the starting point. App-store distribution
-and native interaction can justify a separate React Native app with Expo. When React Native is the
-long-term target, using Capacitor as an intermediate platform adds another migration.
+### Change prompt wording without a release
 
-[Expo Router](https://docs.expo.dev/router/introduction/) owns native stacks, tabs, and modals.
-TanStack Router stays in the browser app.
-[Expo DOM components](https://docs.expo.dev/guides/dom-components/) can reuse selected web screens
-inside the native shell while high-value workflows move to native controls.
+Keep prompt wording in PostHog [prompt management](https://posthog.com/docs/prompt-management) and fetch it by
+label. Publishing saves a new version. Move the `production` label to that version to release it, and move the
+label back to undo the release.
 
-Native screens read the generated React Native theme from the same
-[`packages/tokens`](#one-json-token-source) package as the web CSS, so both apps change together.
-Choose the light or dark theme with React Native's `useColorScheme`.
+```ts
+// apps/api/src/support-tone.ts
+import { Prompts } from "@posthog/ai";
+import { env, waitUntil } from "cloudflare:workers";
 
-Build bottom sheets on
-[`@swmansion/react-native-bottom-sheet`](https://docs.swmansion.com/react-native-bottom-sheet/),
-inside one shared sheet component the whole app uses. Style the sheet's surface from the generated
-React Native theme. Unlike `@gorhom/bottom-sheet`, it runs gestures, snapping, and scroll
-coordination in native code without Reanimated or Gesture Handler, works with ordinary scroll
-views, and runs on the web; unlike platform-presented sheets such as Expo UI `BottomSheet`, Expo
-Router `formSheet`, or True Sheet, it lets the app draw the surface. The library is young (v1.x,
-first published in February 2026), so check its current release before adopting it.
+// Starts as the bundled wording. Update it when you move the label.
+let latest: { prompt: string; version?: number } = {
+  prompt: "Answer in plain words and keep it short.",
+};
 
-| Boundary | What can be reused | What remains separate |
+const prompts = new Prompts({
+  personalApiKey: env.POSTHOG_PROMPT_KEY,
+  projectApiKey: env.POSTHOG_PROJECT_TOKEN,
+  host: "https://us.posthog.com",
+});
+
+export async function supportTone() {
+  const fetched = prompts
+    .get("support-tone", { label: "production", fallback: latest.prompt })
+    .then(({ prompt, version }) => (latest = { prompt, version }));
+  waitUntil(fetched); // a slow answer still arrives, for the next request
+  const timeout = new Promise<typeof latest>((resolve) => setTimeout(() => resolve(latest), 2500));
+  return Promise.race([fetched, timeout]);
+}
+```
+
+- **Create the client once, outside the request.** It holds the cache, so a client per request fetches every
+  time. Each running copy of the Worker has its own cache and sees a moved label within five minutes.
+- **When PostHog fails or is slow,** the function returns the last wording it fetched, or the bundled wording if
+  it has none. The client waits up to ten seconds for an answer, so the example sets a shorter limit.
+- **Send the `version`** with each [measurement](#measure-without-content). It is undefined for the bundled
+  wording.
+- **The key** is a project secret key with only the `llm_prompt:read` scope, stored as a Worker secret.
+- **A label moves everyone at once.** To compare two versions on real users first, run a
+  [prompt experiment](https://posthog.com/docs/prompt-management/prompt-experiments).
+
+Permissions, schemas, tool definitions and safety rules stay in code, where tests cover them.
+
+### Measure without content
+
+Send PostHog a fixed list of properties from one server function: model, provider, prompt version, token
+counts, latency, finish reason, error code and whether validation passed. Leave out prompts, replies and
+anything a user typed. PostHog's
+[AI Observability](https://posthog.com/docs/ai-observability/basics) wrappers capture content by default; turn on
+[privacy mode](https://posthog.com/docs/ai-observability/privacy-mode) if you use them. Your model provider's
+retention terms don't cover a copy you sent elsewhere.
+
+## Payments and analytics
+
+- Grant paid access from [verified Stripe webhooks](https://docs.stripe.com/webhooks), never from the return
+  URL. Check the signature on the raw body, and handle events that arrive twice or out of order.
+- Decide which events and [replay masking](https://posthog.com/docs/session-replay/privacy) you want before
+  the first production event. By default only form inputs are masked, not other text.
+- OpenProfit estimates some provider costs from usage. Compare them with the invoice.
+
+## Search engines
+
+| Item | Public site | App |
 | --- | --- | --- |
-| Shared source | Business logic, types, validation, API contracts, translation catalogs | Platform initialization and device integrations |
-| DOM component | Browser UI, CSS, and web controls, marked with `'use dom'` | Runs in a WebView, not as native controls; native views cannot nest inside it |
-| Native-to-DOM connection | Serializable props and asynchronous native actions | React context, global state, and query caches are not automatically shared across runtimes |
+| Indexing | Allowed | `noindex` in the HTML or an `X-Robots-Tag` header |
+| `robots.txt` | One per hostname | Don't block a `noindex` page, or crawlers never see the rule |
+| Page head | Title, description, canonical URL, Open Graph | Title |
+| Missing page | HTTP 404 | The app's own message |
+| Moved page | HTTP redirect | Not needed |
 
-Expo CLI and Metro bundle reused source; an unchanged Vite build is not the input. DOM components
-make incremental replacement possible, but do not themselves improve native performance. Frequent
-workflows, keyboard-heavy forms, lists, and gestures are stronger candidates for native UI than
-infrequently used content screens.
+Filter drafts everywhere they can leak: routes, indexes, RSS, sitemap and search. A draft missing from the
+index can still have a public page. A post with a future date appears only when you build again after that
+date.
 
-Mobile calls the existing backend through an absolute HTTPS URL rather than same-origin `/api`.
-Authentication, redirects, and session persistence need platform-specific integration. Login,
-session restoration, authenticated requests, and logout on a real target device are the early
-feasibility checks before a broad screen migration.
+## Scale
 
-Native binaries have a separate release lifecycle. [EAS Build](https://docs.expo.dev/deploy/build-project/)
-and [EAS Submit](https://docs.expo.dev/deploy/submit-to-app-stores/) are the preferred build and upload
-tools; web and API releases remain on Cloudflare. Apple's
-[minimum-functionality guideline](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality)
-still applies. A native navigation bar around a website does not guarantee store approval.
+Measure first: slow queries, lock waits, pool waits and API tail latency. Then try indexes, bounded results,
+fewer round trips and shorter transactions. Running code at the edge doesn't move the database closer, so ten
+queries in a row from a distant region stay slow. If that isn't enough:
 
-## Desktop apps
-
-[Tauri](https://v2.tauri.app/) is the recommendation for installable macOS, Windows, and Linux
-applications. Reuse the [React/Vite frontend](https://v2.tauri.app/start/frontend/), including web
-controls, styles, and shared TypeScript logic. Tauri renders that UI in the operating system's
-WebView, with a Rust core for desktop integrations.
-
-Bundle the client-built frontend assets with the app and keep the hosted Hono API and server
-secrets on Cloudflare. Tauri expects a static frontend; server-side rendering needs a separate
-server. Use an absolute HTTPS API URL and verify desktop authentication callbacks, session
-restoration, and logout rather than assuming the browser app's same-origin setup carries over.
-
-Add Tauri plugins or focused Rust commands for operating-system features. Scope plugin permissions
-to the windows and resources that need them through
-[capabilities](https://v2.tauri.app/security/capabilities/).
-
-Desktop binaries have their own release lifecycle. Follow Tauri's
-[distribution guidance](https://v2.tauri.app/distribute/) for installers and platform signing,
-and verify the packaged app on each supported operating system. Web and API releases stay on
-Cloudflare.
-
-## Internationalization
-
-For multilingual React web and native UI, i18next with react-i18next allows translation catalogs,
-supported locales, and fallback rules to be shared. Initialization, language detection, and
-persistence stay in each app. Private app routes do not need locale prefixes simply to translate
-interface text. Bundled startup translations keep mobile UI available offline; a hosted translation
-service is optional.
-
-Public content has a different concern: stable localized URLs.
-[Astro's i18n routing](https://docs.astro.build/en/guides/internationalization/) owns those paths,
-while translated articles and documentation belong in the content layer. i18next core can supply
-interface strings through an [explicit page locale](https://www.i18next.com/overview/api#getfixedt).
-Changing a shared global language during rendering risks mixing concurrent pages' locales.
-
-## AI provider library
-
-[TanStack AI](https://tanstack.com/ai/latest/docs/getting-started/overview) is the recommended
-TypeScript library for streaming and typed tool calling through direct provider adapters, such as
-`@tanstack/ai-openai` and `@tanstack/ai-anthropic`. No AI gateway is required for this design.
-
-Clients call an authenticated Hono endpoint, which invokes the selected adapter. Provider code and
-API keys stay on the backend in Worker secrets, never in `VITE_*` or `EXPO_PUBLIC_*` variables.
-React clients use `@tanstack/ai-react`; the
-[React Native guide](https://tanstack.com/ai/latest/docs/getting-started/quick-start-react-native)
-covers an absolute backend URL and XHR streaming transport.
-
-Provider and model capabilities vary. Adoption depends on verifying the chosen adapter in Wrangler
-and the mobile transport on target devices, not just on the library exposing a common API.
-
-[Vercel AI Gateway](https://vercel.com/docs/ai-gateway) is a separate, optional service that
-centralizes credentials, routing, cost tracking, and provider failover. It is not the
-[Vercel AI SDK](https://ai-sdk.dev/docs/introduction): the SDK is a TypeScript toolkit for calling
-models, and the Gateway is a hosted routing layer; the two are usable independently. Direct
-TanStack AI adapters stay the recommendation. Add the Gateway only when centralized multi-provider
-routing is worth another service and its credentials in your request path.
-
-### Comparing prompt and model changes
-
-Compare a prompt, template, or model change offline before promotion. Production metrics show cost,
-latency, and errors; they do not show whether an answer was right.
-
-- **Keep a synthetic dataset in the repo.** Each case holds an invented input, the properties the
-  output must have, and deterministic checks. Invent names, documents, and values. Never copy a
-  production prompt, completion, document, or user report into the dataset.
-- **Run capped, manual TypeScript evals.** A small script run by hand before promotion, with a fixed
-  case count and a call and spend cap, keeps cost predictable. When the cap is reached, the script
-  stops and reports an incomplete run instead of widening it. Use tooling the project already has;
-  this adds no runtime dependency.
-- **Check deterministically first.** Assert that structured output validates against its schema,
-  required values and sections are present, tool calls match their contracts, and length, token,
-  and refusal behavior stay within bounds. Assert properties, not exact wording, unless the wording
-  is a contractual label.
-- **Review by human.** A reviewer reads a sample of candidate and baseline outputs side by side
-  against a short rubric and records the failure class for each miss.
-- **Compare against a baseline before promotion.** Run the same dataset and checks on the current
-  prompt and model. Promote only when the candidate does not regress deterministic results or the
-  reviewed sample, and any cost or latency change is acceptable. Record both results with the change.
-
-To reproduce a user-reported regression, start from the symptom and allowlisted metadata (model,
-template version, error code, failure class) and write a synthetic case that fails the same way.
-Confirm the baseline fails it, fix the prompt or code, and confirm the case passes. Do not paste the
-reporter's content into the repo, an issue, or an eval dataset to get there.
-
-### Editorial templates in PostHog
-
-Editorial wording can change without a deploy when a [multivariate feature flag](https://posthog.com/docs/feature-flags/creating-feature-flags#multivariate-flag-payloads)
-carries the template as its JSON payload, for example a template id and version with reviewed labels.
-Keep the current template as one variant and the candidate as another, each with its own payload, and
-give the candidate a small rollout percentage before widening it; multivariate flags assign a
-percentage of the audience to each variant. Remote config cannot stage this, because it always
-returns the same payload to everyone. Draft the text in PostHog, have a reviewer approve it, then
-start the small rollout. Tag each generation with the template id and version so a bad version can
-be told apart from a bad model in the metrics below.
-
-Cache the last fetched template for each variant, keyed by variant and template version, in the
-server and keep a bundled local template as fallback. PostHog server-side
-[local evaluation](https://posthog.com/docs/feature-flags/local-evaluation) periodically fetches flag
-definitions and returns no value until the first fetch completes. In that case use the bundled
-template and continue rather than failing the request. To roll back, shift the rollout percentage
-back to the previous variant, which stays in the flag; the bundled template is already in the repo,
-so rollback is a configuration change. Requests already running keep the template version they
-started with.
-
-Authorization, integrity checks, tool contracts, and safety rules stay in code, with tests.
-Templates may change labels and phrasing; they cannot grant access, relax a schema or database
-constraint, widen a tool's arguments or permissions, or change a refusal or filter rule. A change
-that needs any of those is a code change, reviewed as one.
-
-### Measuring AI features in production
-
-Send PostHog an allowlisted set of performance metrics, not content. Build each event in one server
-helper from a fixed property list, so adding a property is an explicit code change. A typical list
-is model, provider, template id and version, prompt version, token counts, latency, finish reason,
-error code, and deterministic validation outcome. No prompt, completion, document text, free-form
-input, or direct identifier belongs on the list. This differs from [PostHog AI Observability](https://posthog.com/docs/ai-observability/basics),
-whose wrappers capture input and output by design; do not enable that content capture for user
-content under this recommendation.
-
-Capture only when consent permits. The PostHog JavaScript SDK can start opted out and change consent
-at runtime with `opt_in_capturing` and `opt_out_capturing` ([web library](https://posthog.com/docs/libraries/js));
-server-side capture should check the same recorded consent before sending. Do not score production
-answers with an online model judge by default. Quality judgment stays offline, in the dataset and
-human review above, while production events report measurable performance: cost, latency, errors,
-and validation outcomes.
-
-A provider's retention terms do not cover the copy you upload to PostHog. Retention or zero-retention
-terms govern the prompt sent to the provider; an event sent to PostHog is a separate copy under
-PostHog's retention (see [events data retention](https://posthog.com/docs/data/events-retention)).
-Keep content out of the event in the first place instead of relying on deletion later, and prefer
-[custom events you capture](https://posthog.com/docs/product-analytics/capture-events) with the
-allowlisted properties above.
-
-## Product services
-
-### Transactional email
-
-[Resend](https://resend.com/docs/introduction) is the transactional email recommendation for
-invitations, notifications, and other application messages. Send from the Hono backend with the API
-key in Worker secrets. Verify a [sending domain](https://resend.com/docs/dashboard/domains/introduction)
-before production; a dedicated subdomain keeps application mail separate from marketing mail.
-
-### Web payments and subscriptions
-
-Use hosted [Stripe Checkout](https://docs.stripe.com/payments/checkout) for one-time web payments and
-subscriptions, with the [customer portal](https://docs.stripe.com/customer-management) for billing
-details, payment methods, invoices, and subscription management. These managed interfaces reduce
-custom billing UI.
-
-Create Checkout and portal sessions on the backend and keep Stripe secret keys in Worker secrets.
-Update local billing state through [verified webhooks](https://docs.stripe.com/webhooks): check
-signatures against the raw request body, make handlers idempotent, and handle out-of-order events.
-Grant paid access from verified billing state.
-
-### Product analytics
-
-[PostHog](https://posthog.com/docs/product-analytics) is the product analytics recommendation for
-events, funnels, and retention. Start with events tied to product questions, such as onboarding
-completion or a successful purchase. Add feature flags, experiments, and session replay as needed.
-Choose capture rules before sending production events, and configure
-[replay privacy controls](https://posthog.com/docs/session-replay/privacy) to mask sensitive content,
-including text outside form inputs.
-
-### Product profitability
-
-[OpenProfit](https://openprofit.dev/) tracks revenue, costs, and profit by product. Connect Stripe
-and supported AI and infrastructure providers through its
-[connectors](https://openprofit.dev/docs/connectors). It complements PostHog by showing which
-products earn enough to cover their costs. Some provider costs are calculated from usage and
-published rates; add unsupported bills manually and reconcile estimates with actual invoices.
-
-## SEO
-
-Public content benefits from meaningful HTML before JavaScript runs.
-[Prerendering or server rendering](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics)
-also serves crawlers that do not execute JavaScript. Static Astro output meets that need without
-request-time SSR. Private application screens have no equivalent search requirement.
-
-| Concern | Public-site expectation |
-| --- | --- |
-| Page identity | Descriptive title, meta description, canonical production URL, semantic headings, and crawlable links |
-| Link previews | Open Graph metadata in the page HTML |
-| Structured data | Relevant types, such as `Article`, matching visible content; rich results are not guaranteed |
-| Discovery | Sitemap entries for indexable public pages only, using the root domain without internal asset prefixes |
-| URL changes and misses | HTTP redirects for moved pages; HTTP 404 for missing pages rather than a successful app shell |
-
-Each hostname has its own `robots.txt`; the root domain's file does not control the app subdomain.
-The app shell and previews are non-indexable by default, using `noindex` in initial HTML or an
-`X-Robots-Tag` header. A deliberately public app page needs a separate indexing decision. Crawlers
-must be able to fetch a URL to see its `noindex` directive, so blocking that URL in `robots.txt`
-prevents the directive from being read. Neither mechanism protects private data; authentication does.
-Production public pages must not inherit preview indexing restrictions.
-
-Limited client JavaScript, sized images, and stable layouts support loading and interaction quality.
-[Core Web Vitals](https://developers.google.com/search/docs/appearance/core-web-vitals) measure those
-outcomes; a rendering choice alone does not establish performance or ranking. The
-[deployment checks](/docs/guides/deploy-cloudflare#3-verify-the-built-apps) cover raw HTML,
-metadata, search, and status codes. Search Console and PageSpeed Insights supply production evidence.
-
-## Scaling the stack
-
-A distributed stateless API does not give PostgreSQL unlimited throughput or make writes local to
-every user. Useful evidence includes slow queries, CPU and I/O, lock waits, connection-pool waits,
-and API tail latency. Registered-user counts alone do not identify the bottleneck.
-
-Indexes, bounded results, fewer SQL round trips, and short transactions are the first improvements.
-External calls inside a transaction occupy connections while doing no database work. Increasing a
-pool can worsen overload. [Hyperdrive pooling](https://developers.cloudflare.com/hyperdrive/configuration/tune-connection-pool/)
-reuses origin connections, but its budget must leave room for other clients and configurations.
-[Neon autoscaling](https://neon.com/docs/introduction/autoscaling) adds compute within configured
-bounds; it cannot remove contention on a frequently updated row.
-
-### Different workloads need different additions
-
-These services are options for a measured bottleneck, not baseline dependencies.
-
-| Workload | Option | Consequence |
+| Measured problem | Add | What it costs |
 | --- | --- | --- |
-| Repeated public HTTP responses | [Cloudflare cache](https://developers.cloudflare.com/workers/reference/how-the-cache-works/) | Avoids SQL on a hit. Cache API entries and deletion are data-center-local; shared responses must not leak personalized data. |
-| Infrequently changed configuration or derived values | [Workers KV](https://developers.cloudflare.com/kv/concepts/how-kv-works/) | Eventually consistent; changes can take 60 seconds or more to appear elsewhere. Unsuitable for immediate permission revocation or strict counters. |
-| Repeated SQL reads that tolerate stale data | [Hyperdrive query caching](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/) | Caches eligible reads. Writes do not invalidate results. |
-| Strict quotas, rooms, or per-resource coordination | [Durable Objects](https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/) | Strong coordination within each object; one global object can become a bottleneck. |
-| Best-effort abuse limits | [Workers Rate Limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) | Approximate, location-local limits rather than a strict worldwide quota. |
-| Write bursts, notifications, or imports | [Cloudflare Queues](https://developers.cloudflare.com/queues/reference/delivery-guarantees/) | At-least-once delivery needs idempotent effects. Bounded consumer concurrency protects the database; a queue cannot fix sustained overload. |
-| Reads or reporting exhausting primary compute after tuning | [Neon read replicas](https://neon.com/docs/introduction/read-replicas) | Adds read-only compute with explicit routing and eventual consistency, not more write capacity. |
-| Expensive recurring reports | Precomputed summaries or separate analytics | Reduces transactional work at the cost of freshness and pipeline complexity. |
-| Hot-row writes or a dominant tenant | Data-model changes, tenant isolation, then sharding if justified | Addresses write contention; sharding adds routing, migration, and cross-shard query costs. |
+| Repeated public responses | [Cloudflare cache](https://developers.cloudflare.com/workers/reference/how-the-cache-works/) | Cache API entries and deletes stay in one data center |
+| Settings that rarely change | [Workers KV](https://developers.cloudflare.com/kv/concepts/how-kv-works/) | Changes can take 60 seconds or more to appear; no counters or permissions |
+| Repeated reads that may be stale | [Hyperdrive caching](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/) | On by default, and writes don't clear it. Use a second, uncached configuration for permissions and billing. |
+| Strict quotas, rooms, coordination | [Durable Objects](https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/) | One busy object becomes the bottleneck |
+| Abuse limits | [Rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) | Approximate, and counted per location |
+| Bursts of writes, imports, notifications | [Queues](https://developers.cloudflare.com/queues/reference/delivery-guarantees/) | Delivered at least once, so handlers must tolerate repeats |
+| Reads that still overload the primary after tuning | [Neon read replicas](https://neon.com/docs/introduction/read-replicas) | Same region only, slightly behind, no extra write capacity |
+| One hot row or one huge customer | A different data model, then isolation, then sharding | Routing, migrations and queries across shards |
 
-### Freshness determines the read path
-
-Hyperdrive query caching is enabled by default. A cache-disabled binding retains pooling while
-providing the fresh-read path for authorization, billing, and read-after-write behavior. Separate
-cached and uncached database clients make that boundary explicit. Replica reads also cannot serve
-flows that require the latest committed primary state.
-
-For example, a public catalog may tolerate cached results. A permission check after access has been
-revoked cannot use the same stale read path. Tenant-scoped cache keys, authorization checks, expiry,
-invalidation, and bounded cache-miss concurrency protect private data and recovery under load.
-
-KV is not an atomic Redis substitute. Durable Objects can own coordinated state, but their consistency
-does not extend into a PostgreSQL transaction. Making both systems authoritative for the same value
-creates a synchronization problem. Redis remains useful for its specific structures, atomic operations,
-or existing integrations, at the cost of another network dependency.
-
-### Geography still matters
-
-Edge execution does not eliminate distance to the database writer. Fewer sequential SQL calls and
-cached reads help global users; writes still reach the primary. Neon read replicas are in the primary's
-region. Cross-region replicas require a separate project and logical replication. Regional tenant
-placement or a different write architecture is a larger decision driven by measured latency and
-consistency requirements.
+A larger connection pool can make overload worse. Leave room in
+[Hyperdrive's limit](https://developers.cloudflare.com/hyperdrive/configuration/tune-connection-pool/) for
+migrations and other clients.

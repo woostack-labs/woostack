@@ -1,0 +1,98 @@
+---
+title: Self-hosted CI runners
+description: Run private repositories' GitHub Actions jobs on your own machines, with a fresh runner for every job.
+---
+
+import { RunnerPoolDiagram } from "@/components/stack-diagrams";
+
+Parallel agents push far more often than people do, and with one persistent runner per repository their jobs
+queue. [ci-runner-pool](https://github.com/woostack-labs/ci-runner-pool) runs several jobs at once on machines
+you own. Its broker watches for queued jobs and starts a fresh runner for each one.
+
+<RunnerPoolDiagram id="runner-pool" />
+
+Each slot is a runner and its own Docker daemon, so two jobs never share a port, a workspace or a Postgres
+container. The workspace is wiped after each job, so a job can't succeed only because an earlier one left
+files behind. The one thing kept is `_tool`, the cache of downloaded tools.
+
+## When it fits
+
+| Situation | Use |
+| --- | --- |
+| Public repository | GitHub-hosted runners. They are free, and [GitHub advises almost never using self-hosted ones](https://docs.github.com/en/actions/reference/security/secure-use), because anyone can open a pull request that runs code on them. The broker refuses public repositories. |
+| Private repositories on a personal account | The pool, because personal accounts can't share runners between repositories |
+| Private repositories in an organization | The organization's own shared runners first |
+
+GitHub
+[doesn't charge for self-hosted runner minutes](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+You pay for the machine, its power and your time when it breaks. If the host sleeps, the job it is running
+fails.
+
+## Set up one host
+
+The [README](https://github.com/woostack-labs/ci-runner-pool#quickstart) has the commands. You make
+three decisions:
+
+1. **GitHub App.** Create one with **Administration** read and write and **Actions** read-only, no webhook,
+   installed only on the repositories the pool serves. Keep its key in a file only your user can read.
+2. **Slots.** Set how many jobs run at once from the memory Docker has. The README lists the budget per slot.
+3. **Labels.** One CI label and one release label per repository, never shared.
+
+```json
+{
+  "mode": "poll",
+  "host_id": "ci-1",
+  "max_concurrent": 3,
+  "slots": 2,
+  "repos": [
+    {
+      "name": "acme/app",
+      "labels": ["app-ci"],
+      "enabled": true,
+      "max_concurrent": 2
+    }
+  ]
+}
+```
+
+These are the settings to decide on; the README's `broker.example.json` has the rest. Then use the CI label in
+the workflow:
+
+```yaml
+jobs:
+  verify:
+    runs-on: [self-hosted, Linux, app-ci]
+```
+
+Queue a job and watch a `jitpool-` runner appear under the repository's **Settings** > **Actions** >
+**Runners**, then disappear when the job ends.
+
+## Keep releases apart
+
+A started runner takes the oldest queued job its labels match, which may not be the job it was started for.
+The broker's `workflows` list doesn't prevent that. Only labels do, so give releases their own label before
+the pool serves the repository.
+
+| Release job runs on | Do this | Trade-off |
+| --- | --- | --- |
+| The pool | List its label under `priority_labels`, and use only that label in `runs-on`. Poll mode only. | Releases go ahead of queued CI, but on the machine that also runs pull request code |
+| Its own runner | Use a label the pool never lists | One more runner to look after, but deploy credentials never reach the CI host |
+
+We run releases on their own runner. Prefer that wherever pull requests run code you haven't read.
+
+## Add a second host
+
+If the pool runs your releases, first move them to their own runner and remove `priority_labels`, because the
+broker won't start with it in this mode. Then change `mode` to `scaleset` on every host that serves the
+repository. GitHub then gives each job to exactly one host. If hosts use different modes, two runners can
+start for one job. The
+[runner scale set](https://docs.github.com/en/actions/concepts/runners/runner-scale-sets) API is in public
+preview, so its interface may change. If it breaks, set every host back to `poll` and restart the brokers.
+
+A job that asks for an architecture, such as `X64`, never runs on a host without it. Leave the architecture
+out of `runs-on` unless the job needs it.
+
+## Stop using it
+
+Wait until GitHub shows no busy runner, stop the broker on each host, then point `runs-on` at another runner.
+Go by GitHub rather than the containers, which can look idle while a job is still running.

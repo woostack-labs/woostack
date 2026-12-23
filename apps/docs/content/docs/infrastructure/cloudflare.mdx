@@ -1,0 +1,267 @@
+---
+title: Deploy to Cloudflare
+description: Deploy a public site and an app with its API as two Workers, from one workflow that checks what production serves.
+---
+
+import { StackDeliveryDiagram } from "@/components/stack-diagrams";
+
+<StackDeliveryDiagram id="stack-delivery" />
+
+Deploy two Workers, one for the public site and one for the app with its API, in a Cloudflare account that
+belongs to this project. For why they are split this way, see
+[runtime architecture](/docs/recommended-stack#runtime-architecture). Replace the `example` names with yours.
+
+## Create the account
+
+Give every project its own account, so a leaked or misused deploy token can't reach another project and
+billing, limits and members stay separate.
+
+1. [Create the account](https://developers.cloudflare.com/fundamentals/account/create-account/), then
+   [add the domain](https://developers.cloudflare.com/fundamentals/manage-domains/add-site/) or
+   [move it](https://developers.cloudflare.com/fundamentals/manage-domains/move-domain/) from another one.
+2. Create a Hyperdrive configuration for the production database.
+3. Create an [account API token](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/)
+   for deploys:
+
+   | Scope | Permission | Why |
+   | --- | --- | --- |
+   | Entire account | Workers: Admin | The first deploy creates the Workers. Afterwards, [lower it to Editor](https://developers.cloudflare.com/workers/authorization/workers/), still for the entire account: Custom Domains don't support roles on single Workers yet. |
+   | The project's domain | Workers Routes: Edit | Deploys attach the hostnames. |
+   | Entire account | D1: Edit | Only if a release applies D1 migrations |
+
+4. In GitHub, create a `production` environment that only `main` can use. Store `CLOUDFLARE_API_TOKEN` as a
+   secret and `CLOUDFLARE_ACCOUNT_ID` as a variable there. Pull request jobs then can't read either.
+
+## Configure the Workers
+
+The public site serves static files. In Astro, set `site` to the public origin,
+`build.format: "directory"` and `trailingSlash: "always"`, and add `404` and `robots.txt`:
+
+```jsonc
+// apps/site/wrangler.jsonc
+{
+  "name": "example-site",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "example.com", "custom_domain": true }],
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}
+```
+
+The app and its API share a Worker. Its configuration lives with the API and serves the app's build output:
+
+```jsonc
+// apps/api/wrangler.jsonc
+{
+  "name": "example-app",
+  "main": "./src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "app.example.com", "custom_domain": true }],
+  "assets": {
+    "directory": "../app/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<production-hyperdrive-id>" }]
+}
+```
+
+```ts
+// apps/api/src/index.ts
+import { Hono } from "hono";
+
+const app = new Hono<{ Bindings: { RELEASE: string } }>().basePath("/api");
+
+app.get("/health", (c) => c.json({ ok: true, release: c.env.RELEASE }));
+
+export default app;
+```
+
+- **`run_worker_first`** sends every `/api/*` request to the API. Without it, `fetch` calls still work, but a
+  browser that navigates to an API address, such as a sign-in callback, gets the app's page instead.
+- **Unknown paths:** [single-page application mode](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/)
+  returns the app for any other path without a file, with status 200. That includes a missing script or
+  `robots.txt`, so ship a real `robots.txt` and never treat a 200 from this host as proof that a file exists.
+- **Secrets:** set them per Worker with `wrangler secret put`. Nothing secret goes in
+  `VITE_*` variables or in this file.
+- **Permission checks, billing and reads after a write** need a
+  [Hyperdrive configuration without caching](https://developers.cloudflare.com/hyperdrive/concepts/query-caching/#disable-caching).
+  Caching is on by default and can return a permission you just revoked.
+
+## Check before and after the release
+
+Each check catches faults that the one before it can't see:
+
+| Check | Where | Catches |
+| --- | --- | --- |
+| Types, lint, unit tests | Pull request | Mistakes inside one app |
+| `wrangler deploy --dry-run` for each Worker | Pull request | A bad configuration or a bundle that doesn't build |
+| Playwright against the built apps | Pull request | A build that succeeds but doesn't load, or a deep link that breaks on reload |
+| [Smoke script](#prove-it-is-live) | After each release | An old version still live, a wrong hostname, a lost API route, an API that answers signed-out visitors |
+| Sign-in on production | After a release that touches it | Wrong callbacks, cookies, trusted origins and CORS |
+
+The real hostnames exist only in production, so mistakes with sign-in, cookies and domains may first show up
+there. Check right after the release, so you can [roll back](#prove-it-is-live) within minutes. When that
+isn't enough, [add staging](#add-staging).
+
+To run the built Workers locally, use a port for each:
+
+```bash
+pnpm exec wrangler dev --config apps/site/wrangler.jsonc --port 8788
+pnpm exec wrangler dev --config apps/api/wrangler.jsonc --port 8787
+```
+
+Port 8787 serves the app and its API together, as production does. It needs a local database address in
+`CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE`.
+
+For a URL per pull request, [Workers Previews](https://developers.cloudflare.com/workers/previews/) are in
+open beta. Each covers one Worker, so the app and its API are tested together at that URL. It isn't
+production's hostname, so sign-in still needs its own check after the release.
+
+## Release
+
+A merge to `main` runs this workflow. The three scripts are yours to write: `verify` for source checks,
+`build` for all apps, and `test:built` for the Playwright journeys.
+
+```yaml
+# .github/workflows/release.yml
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run verify
+      - run: pnpm run build
+      - run: echo "$GITHUB_SHA" > apps/site/dist/release.txt
+      - run: pnpm run test:built
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm exec wrangler deploy --config apps/api/wrangler.jsonc --var "RELEASE:$GITHUB_SHA"
+          pnpm exec wrangler deploy --config apps/site/wrangler.jsonc
+      - name: Check production
+        run: bash scripts/smoke.sh https://example.com https://app.example.com "$GITHUB_SHA"
+```
+
+- The build and the deploy share a job, so what was tested is what ships. Only the deploy step sees the
+  credentials.
+- The app and its API go live first, then the public site, so a public page never calls an API that isn't
+  there yet.
+- Run migrations before the deploy step, and stop the release if one fails. Each must work with the version
+  that is still live.
+- If Workers Builds is connected to a Worker,
+  [disconnect it](https://developers.cloudflare.com/workers/ci-cd/builds/#disconnecting-builds), or there are
+  two ways to reach production and only one runs your checks.
+- Our release job runs on [our own machine](/docs/infrastructure/ci-runners#keep-releases-apart). Change
+  `runs-on` for that and nothing else.
+
+## Prove it is live
+
+A successful deploy shows only that Cloudflare accepted the upload. This script checks what production serves:
+
+```bash
+# scripts/smoke.sh <site> <app> <commit>
+set -euo pipefail
+site=$1 app=$2 commit=$3
+
+for _ in 1 2 3 4 5 6; do
+  api=$(curl -fsS -H 'Sec-Fetch-Mode: navigate' "$app/api/health" | jq -r .release 2>/dev/null || true)
+  page=$(curl -fsS "$site/release.txt" || true)
+  [ "$api" = "$commit" ] && [ "$page" = "$commit" ] && break
+  sleep 5
+done
+[ "$api" = "$commit" ] || { echo "API runs '$api', expected '$commit'"; exit 1; }
+[ "$page" = "$commit" ] || { echo "Public site runs '$page', expected '$commit'"; exit 1; }
+
+curl -fsS "$site/" | grep '<h1' >/dev/null || { echo 'Public page has no heading'; exit 1; }
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$site/no-such-page")" = 404 ] || { echo 'Missing page is not a 404'; exit 1; }
+curl -fsS "$app/" | grep 'id="root"' >/dev/null || { echo 'App page does not load'; exit 1; }
+[ "$(curl -s -o /dev/null -w '%{http_code}' "$app/api/me")" = 401 ] || { echo 'API does not refuse a signed-out visitor'; exit 1; }
+```
+
+`/api/me` stands for any route of yours that needs a session.
+
+The script compares the commit on both Workers because the other checks would also pass on the previous
+version. The API returns it from `/api/health`, and the workflow writes it to the public site's `release.txt`.
+The header makes the request look like a browser navigation, so the script also catches a missing
+`run_worker_first`, where `/api/health` returns the app's page with a 200.
+
+The script can't sign in. After a release that touches sign-in, cookies or hostnames, sign in on production
+with a test account, reload, load some data and sign out. If the public site calls the API, load that page too.
+Playwright can run the same journey as the last step of the workflow.
+
+We checked three of our own products, and two of them run a script like this after each release.
+
+If a check fails, the new version is already live. Roll back the Worker that broke, then fix it in a new pull
+request:
+
+```bash
+pnpm exec wrangler rollback --config apps/api/wrangler.jsonc
+```
+
+A [rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) restores code and
+configuration, not data or a migrated schema.
+
+## Add staging
+
+Staging is a second copy of both Workers with its own hostnames, database and sign-in settings. It is worth
+keeping when a mistake would be costly or hard to undo, such as in payments, or a migration of customer data
+that a rollback can't reverse. Otherwise it is one more environment to pay for and keep in step.
+
+Add an environment to each configuration. For the app:
+
+```jsonc
+// apps/api/wrangler.jsonc, after "hyperdrive"
+"env": {
+  "staging": {
+    "routes": [{ "pattern": "app-staging.example.com", "custom_domain": true }],
+    "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<staging-hyperdrive-id>" }]
+  }
+}
+```
+
+- **Give each environment its own `routes` and bindings.** `routes` are inherited, so without them staging
+  tries to claim the production host. Bindings are not inherited.
+- **Name the environment in every command.** `--env staging` deploys `example-app-staging`. Production commands
+  now need `--env=''`, or Wrangler warns that the target is unclear.
+- **Run the same Playwright journeys there** before the release, and keep staging out of search with `noindex`.
+
+## When it goes wrong
+
+| Symptom | Make sure that |
+| --- | --- |
+| `/api/*` returns the app's page | `run_worker_first` in the app Worker's configuration lists `/api/*`. |
+| `wrangler deploy` can't find the assets folder | The app was built first, so `apps/app/dist` exists. |
+| Authentication error | The token has both Workers and Workers Routes permission, and the account ID is this project's. |
+| Sign-in loops after a release | Callback URLs, trusted origins and cookie scope match the live hostname. |
+| A permission change takes effect late | The permission check uses the Hyperdrive configuration without caching. |

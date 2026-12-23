@@ -1,0 +1,8 @@
+{
+  "recurse": true,
+  "checkFragments": true,
+  "verbosity": "error",
+  "skip": "^https:",
+  "urlRewriteSearch": "(:\\d+/docs[^.#?]*)(?=#|$)",
+  "urlRewriteReplace": "$1.html"
+}

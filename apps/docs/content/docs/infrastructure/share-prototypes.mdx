@@ -1,0 +1,130 @@
+---
+title: Share prototypes
+description: Send a prototype as a link that only the people you list can open, on the project's own Cloudflare account.
+---
+
+import { PrototypeAccessDiagram } from "@/components/stack-diagrams";
+
+```text
+/woostack-prototype Publish the approved settings prototype as checkpoint-1.
+```
+
+That gives you a link such as `https://prototypes.example.workers.dev/settings/checkpoint-1/`. Visitors enter
+their email and a code sent to it. Only the people you listed get in, and they need no account.
+
+<PrototypeAccessDiagram id="prototype-access" />
+
+The agent prepares the files, but only you deploy and change who has access. You set this up once per project.
+It needs [the project's Cloudflare account](/docs/infrastructure/cloudflare#create-the-account), with
+permission to manage Workers and Access.
+
+## Set up
+
+### 1. Deploy an empty Worker
+
+Ask for the folder, outside the product's repository:
+
+```text
+/woostack-prototype Set up a prototypes Worker folder
+at ~/prototypes/acme-app.
+```
+
+Then deploy it from that folder:
+
+```bash
+cd ~/prototypes/acme-app
+npx wrangler login
+npx wrangler whoami   # check that this is the project's account
+npx wrangler deploy
+```
+
+It serves only `robots.txt` for now. The publish script refuses to add a prototype until you confirm that
+sign-in works, so no prototype is public in between.
+
+### 2. Turn on email codes
+
+In the [Cloudflare dashboard](https://dash.cloudflare.com/):
+
+1. Open **Zero Trust**. If it isn't on yet, choose a team name and the **Zero Trust Free** plan. It covers
+   [50 users](https://www.cloudflare.com/plans/zero-trust-services/) and
+   [asks for payment details without charging](https://developers.cloudflare.com/cloudflare-one/setup/).
+2. Go to **Integrations** > **Identity providers** > **Add an identity provider** and select
+   [**One-time PIN**](https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/).
+
+### 3. List who may open it
+
+Go to **Access controls** > **Policies** > **Add a policy**. Under **Include**, choose **Emails** and add each
+person, including yourself. Name it, leave **Action** on **Allow**, and save. For a whole organization, use
+**Emails ending in**.
+
+Never allow **Everyone**, or **Login Methods: One-time PIN** alone. Both
+[let anyone in](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/#common-cloudflare-access-misconfigurations),
+because anyone with an email address can get a code.
+
+### 4. Protect the whole Worker
+
+Go to **Workers & Pages** > `prototypes` > **Access** > **Enable access**. Set **Scope** to **All traffic**,
+choose your policy, set **Session duration** to **7 days**, and apply it. Covering only previews would leave
+the main address [open](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
+
+### 5. Prove that strangers are stopped
+
+Open `https://prototypes.<your-subdomain>.workers.dev/robots.txt` in a private window. You should see the
+Cloudflare sign-in page. If you see the file, stop: the Worker is public. This catches a policy that was saved
+but never attached to the Worker.
+
+Then tell the agent what you saw:
+
+```text
+/woostack-prototype A private window shows the sign-in page
+for ~/prototypes/acme-app.
+```
+
+The agent records that and unlocks publishing. It must never do so without your confirmation.
+
+## Publish
+
+Ask for a version, then deploy again from the same folder with `npx wrangler deploy`.
+
+- **Versions never change.** The next one is `checkpoint-2`, and old links keep working.
+- **Keep the folder.** A deploy replaces everything the Worker serves, so a new folder takes old links down.
+- **Each version is one page** of at most
+  [25 MiB](https://developers.cloudflare.com/workers/platform/limits/#static-assets), and loads nothing from
+  the network.
+- **Use made-up data.** Anyone on the list can save the page and pass it on.
+- **Open the link in a private window** before you send it.
+
+## Change who has access
+
+Add or remove emails in the policy. A removed person keeps an open session until it expires. To end it now, go
+to **Team & Resources** > **Users**, then **Action** > **Revoke** > **Revoke sessions**. **Remove users** also
+[frees their seat](https://developers.cloudflare.com/cloudflare-one/team-and-resources/users/seat-management/);
+at 50 seats, new people are blocked.
+
+To give one prototype its own list, put the Worker on a
+[Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) and add an
+Access application for that [path](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/),
+such as `proto.example.com/settings`. It
+[takes precedence](https://developers.cloudflare.com/workers/configuration/cloudflare-access/#understand-access-hierarchy)
+over the Worker's own policy, so list everyone who needs that prototype.
+
+## When it goes wrong
+
+| Symptom | Fix |
+| --- | --- |
+| The code never arrives | Check the address in the policy. The page says a code was sent even when the address isn't allowed. Then check spam, and allow `notify.cloudflare.com`. |
+| **This One-Time PIN has already been used** | A mail scanner opened the link first. Request a new code, and allow `noreply@notify.cloudflare.com` in the scanner. |
+| **That account does not have access** | The address isn't in the policy, or the code is old. Use only the latest email. |
+| The link opens without sign-in | Set the Worker's Access scope to **All traffic**, and check the policy for **Everyone**. |
+| 404 | The version isn't in the folder you deployed. |
+| Wrangler stops finding your login | You ran it from your home folder. Delete `~/.wrangler` and run it from the Worker's folder. |
+| The first deploy fails with code 10013 | Run it again. |
+
+## What we don't recommend
+
+- **A shared password** can be passed on, and you can't remove one person.
+- **A hard-to-guess address** leaks through history, referrers and forwarding.
+- **A signed link that expires** works for someone who can't receive codes, but anyone holding it gets in. It
+  needs a separate Worker with
+  [signing code](https://developers.cloudflare.com/workers/examples/signing-requests/). The linked example
+  signs any address for anyone, so don't deploy it as written.

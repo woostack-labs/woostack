@@ -4,8 +4,8 @@ WooStack has three parts. Use any of them without the others.
 
 - **[Tech stack](apps/docs/content/docs/recommended-stack.mdx):** recommended technologies and how they
   fit together.
-- **[Skills](apps/docs/content/docs/getting-started.mdx):** teach your coding assistant to plan, build
-  and check work.
+- **[Skills](apps/docs/content/docs/skills.mdx):** teach your coding assistant to plan, build and check
+  work.
 - **[Agent teams](apps/docs/content/docs/agent-teams/index.mdx):** roles and starter templates for a team
   of [Orca bots](https://orca.dev/docs/bots) that takes work from request to monitored deploy.
 

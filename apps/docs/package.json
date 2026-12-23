@@ -6,7 +6,8 @@
   "scripts": {
     "generate": "node scripts/gen-skills.mjs",
     "dev": "pnpm generate && astro dev",
-    "build": "pnpm generate && astro build && node scripts/prepare-worker.mjs",
+    "build": "pnpm generate && astro build && pnpm check:links && node scripts/prepare-worker.mjs",
+    "check:links": "linkinator dist/client --config linkinator.config.json",
     "preview": "astro preview",
     "test": "node --test scripts/*.test.mjs",
     "lint": "oxlint",
@@ -35,6 +36,7 @@
     "@types/node": "^25.9.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "linkinator": "8.1.0",
     "oxfmt": "0.74.0",
     "oxlint": "1.89.0",
     "sharp": "0.35.5",

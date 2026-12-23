@@ -57,7 +57,7 @@ async function main() {
   }
   await writeFile(
     path.join(OUT_DIR, "meta.json"),
-    `${JSON.stringify({ title: "Skills", pages: ORDER }, null, 2)}\n`,
+    `${JSON.stringify({ title: "Skill reference", pages: ORDER }, null, 2)}\n`,
   );
 }
 

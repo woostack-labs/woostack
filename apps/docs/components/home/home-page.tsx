@@ -20,7 +20,7 @@ export function HomePage() {
             changes, grounded in your repository and guided by your decisions.
           </p>
           <div className={styles.actions}>
-            <a href="/docs/getting-started" className={`${styles.button} ${styles.primary}`}>
+            <a href="/docs/skills" className={`${styles.button} ${styles.primary}`}>
               Get started <ArrowRight aria-hidden="true" size={18} />
             </a>
             <a
