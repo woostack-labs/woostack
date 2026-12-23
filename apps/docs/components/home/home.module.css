@@ -350,7 +350,7 @@
     gap: 40px;
   }
   .panel {
-    min-height: 264px;
+    min-height: 286px;
   }
 }
 @media (max-width: 700px) {
@@ -462,7 +462,7 @@
     padding: 28px 0 32px;
   }
 }
-@media (max-width: 359px) {
+@media (max-width: 359px), (min-width: 701px) and (max-width: 760px) {
   .tabs {
     gap: 12px;
   }

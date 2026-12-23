@@ -20,8 +20,8 @@ export function HomePage() {
           <p className={styles.intro}>
             WooStack shows you how to run a software factory: a team of persistent bots that takes
             each idea from planning through deployment and monitoring. They work on your projects in
-            parallel and hand work straight to each other, so it waits for you only when there's a
-            decision to make. You bring the tool that runs them.
+            parallel and hand work straight to each other, so it waits for you only when they need
+            your decision or help. You bring the tool that runs them.
           </p>
           <div className={styles.actions}>
             <a href="/docs/setup" className={`${styles.button} ${styles.primary}`}>
