@@ -5,30 +5,12 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import { getSiteOrigin } from "./lib/site-origin.mjs";
 
-const moved = {
-  "/docs/autonomous-agents": "/docs/agent-teams",
-  "/docs/guides/agent-teams": "/docs/agent-teams/setup",
-  "/docs/agent-teams/two-agent-team": "/docs/agent-teams/setup",
-  "/docs/agent-teams/chief-of-staff": "/docs/agent-teams/steward",
-  "/docs/agent-teams/cto": "/docs/agent-teams/steward",
-  "/docs/agent-teams/senior-engineer": "/docs/agent-teams/engineer",
-  "/docs/agent-teams/junior-engineer": "/docs/agent-teams/engineer",
-  "/docs/agent-teams/shared-wiki": "/docs/agent-teams#soulmd-and-memorymd",
-  "/docs/agent-teams/project-group-chats":
-    "/docs/agent-teams#handoffs-questions-and-status-updates",
-  "/docs/hermes": "/docs/agent-teams",
-  "/docs/concepts/building-rules": "/docs/skills#authority-boundaries",
-};
-
 export default defineConfig({
   // Build-time only: metadata never follows request headers.
   site: getSiteOrigin().origin,
   output: "server",
   trailingSlash: "never",
   build: { format: "file" },
-  redirects: Object.fromEntries(
-    Object.entries(moved).map(([from, destination]) => [from, { status: 308, destination }]),
-  ),
   // Every route sets `prerender`; the Worker only negotiates Markdown. No sessions or Images binding.
   session: false,
   adapter: cloudflare({ imageService: "passthrough", prerenderEnvironment: "node" }),

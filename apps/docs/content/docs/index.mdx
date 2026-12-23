@@ -1,23 +1,59 @@
 ---
 title: Overview
-description: Find stack recommendations, coding-agent skills, and agent team guidance.
+description: Run a software factory of persistent bots that take work from request to monitored deploy, across several projects at once.
 ---
 
-Choose technologies for your project, use skills with your coding assistant, or explore how to
-organize an agent team. You can adopt the WooStack tech stack and skills independently;
-neither requires an agent team.
+import { FactoryLoop } from "@/components/factory-diagrams";
 
-<span id="get-your-first-result" />
-<span id="complete-a-task" />
-<span id="understand-or-look-something-up" />
+A software factory is a team of persistent bots that takes requests through to a monitored deploy, on several
+projects at once. You decide what is worth building and which risks to take. The bots do the rest and leave
+evidence at every stage, so you can trust a change without reading every line.
+
+These pages describe how our own team works and the research we follow. Where our bots don't yet do what a
+page recommends, it says so.
+
+<FactoryLoop id="factory-loop" />
+
+## What you gain and what it costs
+
+| You gain | You pay |
+| --- | --- |
+| Work continues while you are away, on every project at once | Model usage for each stage, including the checking |
+| Each change is reviewed by one bot and merged by another, never by the one that wrote it | Time to set it up, then to keep the instructions short |
+| Decisions reach you in one place, each with a recommendation | A computer that stays awake, or a server |
+
+With one project and a few changes a week, use the [skills](/docs/skills) in your coding assistant instead. In
+our experience, the factory pays off when changes arrive faster than you can follow them.
+
+## What stays with you
+
+The bots ask you only when:
+
+- it is a matter of taste or product direction that nothing you said has settled;
+- it spends money, gives someone or something new access, or can't be undone;
+- it puts people's data, privacy or safety at stake;
+- it needs your hands, such as a sign-in or a test on your phone.
+
+They settle everything else and tell you what they chose. High-risk merges fall under this list, and
+[Quality and trust](/docs/factory/quality) shows where to draw that line.
+
+## Why verification comes first
+
+Agents write code faster than anyone can review it, so your speed depends on how quickly you can tell whether
+a change works. Every task here starts with a done condition, every stage adds its own evidence, and nobody
+takes the writer's word for it. Read [Verification](/docs/factory/verification) before you set anything up.
+
+## Where to go next
 
 <Cards>
-  <Card title="Tech stack" href="/docs/recommended-stack" description="Choose technologies for web applications and optional mobile or desktop apps." />
-  <Card title="Agent skills" href="/docs/skills" description="Install, choose and use the eight skills." />
-  <Card title="Share prototypes" href="/docs/infrastructure/share-prototypes" description="Share prototypes as a link that only invited people can open." />
-  <Card title="Agent teams" href="/docs/agent-teams" description="Run a five-bot Orca pipeline from request to merged, monitored deploy, with starter SOUL.md templates." />
+  <Card title="Set up the factory" href="/docs/setup" description="From nothing to one bot-built pull request, then a second project." />
+  <Card title="How work moves" href="/docs/factory/how-work-moves" description="Ownership, handoffs, decisions and events." />
+  <Card title="Verification" href="/docs/factory/verification" description="How to know a change works when nobody reads every line." />
+  <Card title="Roles" href="/docs/roles" description="What each bot owns, with a starter SOUL.md to paste." />
+  <Card title="Skills" href="/docs/skills" description="The same way of working in a coding assistant, without bots." />
+  <Card title="Recommended stack" href="/docs/recommended-stack" description="The technologies we build on and how they fit." />
 </Cards>
 
-## Start using the skills
-
-[Skills](/docs/skills) covers installing them, choosing one and what your assistant decides by itself.
+The practices don't depend on one bot tool. We use and recommend [Orca](https://orca.dev/docs/bots), and the
+commands for it are in boxes marked **Orca steps**. [Setup](/docs/setup#what-the-tool-needs-to-provide) lists what
+another tool would need. WooStack ships no bot runtime.

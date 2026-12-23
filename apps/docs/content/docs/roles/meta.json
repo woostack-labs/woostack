@@ -1,0 +1,13 @@
+{
+  "title": "Roles",
+  "pages": [
+    "steward",
+    "designer",
+    "copywriter",
+    "engineer",
+    "reviewer",
+    "gatekeeper",
+    "sentinel",
+    "observer"
+  ]
+}

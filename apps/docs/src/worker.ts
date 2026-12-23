@@ -8,7 +8,7 @@ interface Env {
 
 const { rewrite } = rewritePath(`${docsRoute}{/*path}`, `${docsContentRoute}{/*path}/content.md`);
 
-// Docs pages, their Markdown, and redirects are static assets. `wrangler.jsonc` routes docs
+// Docs pages and their Markdown are static assets. `wrangler.jsonc` routes docs
 // requests here first only so `Accept: text/markdown` can select a page's Markdown.
 export default {
   async fetch(request: Request, env: Env, context: Parameters<typeof handle>[2]) {
