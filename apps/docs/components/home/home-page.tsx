@@ -7,7 +7,7 @@ export function HomePage() {
   return (
     <div className={styles.page}>
       <section className={styles.hero} aria-labelledby="main-content">
-        <div className={styles.heroText}>
+        <div>
           <h1 id="main-content" tabIndex={-1}>
             Ship several
             <br />
