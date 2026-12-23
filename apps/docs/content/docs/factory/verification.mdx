@@ -76,7 +76,9 @@ insists on every result:
         run: test "$RESULTS" = "success success success success"
 ```
 
-List every other job under `needs`, and put one `success` in the last line for each. A skipped job now blocks.
+List every other job in the file under `needs`, and put one `success` in the last line for each. A skipped job
+now blocks. `needs` can't reach jobs in other workflow files, so give each file a job like this with its own
+name, and require all of them in the [ruleset](/docs/setup#1-lock-the-default-branch).
 If a job may be skipped on purpose, have it start, say why it has nothing to do, and pass.
 
 ## Show evidence for the rest
@@ -129,7 +131,7 @@ they missed many deliberately planted bugs.
 Holding a check back is only a convention, because a worker on the same computer could find it.
 
 **Our own bots don't hold checks back yet.** Our Reviewer's checklist asks for a test that would fail without the
-change, and in practice it checks removed tests. The checklist doesn't name loosened assertions.
+change. In its reviews it also checks removed tests. The checklist doesn't name loosened assertions.
 
 ## Use a separate checker that runs the app
 
