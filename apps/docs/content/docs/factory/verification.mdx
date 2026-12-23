@@ -179,8 +179,10 @@ two fix attempts. Nothing limits rounds elsewhere.
 - **Make undo faster than diagnosis.** Know how to roll back before you need it, keep migrations compatible with the
   previous version, and put risky behavior behind a flag. When customers are affected, roll back first and
   find the cause afterwards.
-- **Hold merges after a rollback.** `main` still has the bad change, so the next deploy would bring it back.
-  Merge a revert or a fix before anything else that deploys the same app.
+- **Hold merges as soon as a rollback is recommended.** `main` still has the bad change, so the next deploy would
+  bring it back. [Cancel releases](/docs/infrastructure/cloudflare#prove-it-is-live) that haven't started to deploy,
+  and merge only a revert or a fix for that app. Lift the hold when that is live, or when you decide against the
+  rollback. **Our own bots have no such rule yet.**
 
 Roblox
 [compares live health with a baseline and rolls back automatically](https://about.roblox.com/newsroom/2026/12/how-roblox-uses-ai-to-review-30000-code-changes-a-week)

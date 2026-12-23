@@ -125,7 +125,7 @@ If another note disagrees with this page, this page wins.
 | Engineer | How it is built, workers, the pull request | It is merged |
 | Reviewer | Whether a change is correct and no bigger than needed | The verdict is posted and routed |
 | Gatekeeper | Whether and when a reviewed pull request merges | The merge is verified |
-| Sentinel | Everything after the merge | It is live, or an issue is with Engineer |
+| Sentinel | Everything after the merge | It is live, nothing was due to deploy, or an issue is with Engineer |
 | Observer | The bots themselves: instructions, roles, cost | |
 
 One bot acts on a piece of work at a time. A ready pull request is Reviewer's until the verdict, then
@@ -214,7 +214,12 @@ command below to its bot's Home chat, so the bot knows what it is waiting for. H
 Gatekeeper, so those two need no command.
 
 In Sentinel's **Connectors**, also add Telegram or iMessage, so it can
-[reach your phone](/docs/factory/visibility#what-reaches-you) when a failure can't wait.
+[reach your phone](/docs/factory/visibility#what-reaches-you) when a failure can't wait. Then ask Sentinel in its Home
+chat, and don't go on until the message arrives:
+
+```text
+Send me one test message with orca bot post --to owner.
+```
 
 Give Gatekeeper its first policy. If you make the merges yourself, add "I make every merge in acme/app. Give me your
 call and never merge there."
@@ -254,7 +259,8 @@ orca automations create --bot Sentinel --name 'Red main' \
 
 The first rule costs a few short runs for each merge, because Sentinel
 [waits for the deploy with a deadline](/docs/factory/how-work-moves#events-instead-of-polling). That is how it
-notices a deploy that never starts.
+notices a deploy that never starts, and
+[tells it from a merge with nothing to deploy](/docs/roles/sentinel#starter-soulmd).
 
 "Red main" also wakes for failed feature branches, because the event has no branch filter.
 [Cost and context](/docs/factory/cost#let-observer-look-for-the-rest) describes a cheaper check.
@@ -287,7 +293,9 @@ Reuse the same bots, because a second set would split your decisions across twic
 4. Open a new chat with Engineer for `acme/site`, so the projects don't share a history. Find its ID with
    `orca bot chats --bot Engineer`, and give it to the other four bots for their handoffs. Tell them to look
    it up again if a handoff isn't confirmed, because a closed chat accepts none.
-5. Extend each automation. `--on` replaces the saved events, so name both repositories and repeat any filter.
+5. If the project is under another GitHub owner, add that owner to Steward's
+   [stuck-work script](/docs/factory/visibility#find-stuck-work).
+6. Extend each automation. `--on` replaces the saved events, so name both repositories and repeat any filter.
    Everything you don't pass stays as it was. Check that the new project's deploys use the same environment name:
 
 ```bash

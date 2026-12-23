@@ -18,7 +18,7 @@ that can be checked, one place for decisions, and events instead of polling.
 | Ready | Reviewer | The verdict is posted for an exact head | Gatekeeper if nothing blocks, else Engineer |
 | Reviewed | Gatekeeper | It is merged and the merge is verified | Sentinel, woken by the merge itself |
 | Conflicted, red or behind `main` after review | Engineer | It is ready again | Gatekeeper if `main` merged in cleanly, else Reviewer |
-| Merged | Sentinel | The deploy is healthy, and a change people will notice is confirmed in production | Engineer, with an issue, if it isn't |
+| Merged | Sentinel | The deploy is healthy and a change people will notice is confirmed in production, or nothing was due to deploy | Engineer, with an issue, if it isn't |
 
 Only the owner acts. The others don't track the work, check it again or send updates about it. A bot that
 receives something that isn't its own passes it on with what it knows.

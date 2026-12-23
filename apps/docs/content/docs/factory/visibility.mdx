@@ -85,10 +85,10 @@ For each stuck item, Steward asks four questions in order:
 
 <Callout title="Orca steps">
 
-Save the check as `~/.orca/bots/steward/quiet.sh`. It needs `jq`:
+Save the check as `~/.orca/bots/steward/quiet.sh`, with every GitHub owner your projects are under. It needs `jq`:
 
 ```bash
-gh search prs --owner acme --state open --limit 100 --json updatedAt \
+gh search prs --owner acme,acme-labs --state open --limit 100 --json updatedAt \
   --jq 'any(.[]; now - (.updatedAt | fromdate) > 86400)'
 for bot in Steward Engineer Sentinel; do
   orca bot item list --bot "$bot" --status in-progress,waiting --limit 100 --json |
@@ -107,6 +107,6 @@ orca automations create --bot Steward --name 'Stuck work' --trigger '20 9,15 * *
 The precheck's exit code 0 starts the run, and anything else skips it. This one still runs while old work
 waits for you, which is why it is twice a day and not every hour. A mistyped name also skips every run, so run
 the script once by hand. It should print `true` or `false` four times: once for pull requests, then once for
-each bot.
+each bot. Check the owners' spelling yourself: if one of several is wrong, GitHub leaves it out without an error.
 
 </Callout>

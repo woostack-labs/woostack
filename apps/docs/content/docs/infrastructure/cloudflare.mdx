@@ -183,6 +183,9 @@ jobs:
   credentials.
 - The app and its API go live first, then the public site, so a public page never calls an API that isn't
   there yet.
+- If several merges land during a release, GitHub
+  [keeps only the newest waiting run](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+  and cancels the older one. The newest run deploys them all.
 - Run migrations before the deploy step, and stop the release if one fails. Each must work with the version
   that is still live.
 - If Workers Builds is connected to a Worker,
@@ -228,17 +231,34 @@ Playwright can run the same journey as the last step of the workflow.
 
 We checked three of our own products, and two of them run a script like this after each release.
 
-If a check fails, the new version is already live. Roll back the Worker that broke in Cloudflare's dashboard:
-under **Workers & Pages**, select the Worker, then **Deployments**, and choose **Rollback** from the menu beside the
-last good version. Or run this on a computer the bots don't use:
+If a check fails, the new version is already live, and `main` still has the bad change. Stop the next release from
+bringing it back, then undo it:
 
-```bash
-pnpm exec wrangler rollback --config apps/api/wrangler.jsonc
-```
+1. Merge nothing else that deploys this Worker.
+2. Cancel every release that hasn't reached its deploy step. If one is already deploying, let it finish, because
+   stopping it halfway can leave the two Workers on different versions.
+
+   ```bash
+   gh run list -R acme/app --workflow release.yml --branch main --limit 5
+   gh run view <run id> -R acme/app --verbose   # shows the step it has reached
+   gh run cancel <run id> -R acme/app
+   ```
+
+3. Roll back the Worker that broke in Cloudflare's dashboard: under **Workers & Pages**, select the Worker, then
+   **Deployments**, and choose **Rollback** from the menu beside the last good version. Or run this on a computer the
+   bots don't use:
+
+   ```bash
+   pnpm exec wrangler rollback --config apps/api/wrangler.jsonc
+   ```
+
+4. Merge a revert or a fix. Its release also carries the changes whose releases you cancelled.
+
+With the bots running, [Sentinel](/docs/roles/sentinel) does step 2 and asks Gatekeeper for step 1 when it recommends
+the rollback. You do step 3, then answer its item so that it knows.
 
 A [rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) restores code and
-configuration, not data or a migrated schema. `main` still has the bad change, so merge a revert or a fix
-before anything else that deploys this Worker.
+configuration, not data or a migrated schema.
 
 ## Add staging
 
