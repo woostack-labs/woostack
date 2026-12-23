@@ -156,6 +156,10 @@
   font-size: 13px;
   max-width: 42ch;
 }
+.install p a {
+  color: var(--color-fd-primary);
+  text-decoration: underline;
+}
 .workflow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
@@ -345,6 +349,9 @@
   .workflow {
     gap: 40px;
   }
+  .panel {
+    min-height: 264px;
+  }
 }
 @media (max-width: 700px) {
   .page {
@@ -436,7 +443,7 @@
   }
   .panel {
     padding: 20px 16px;
-    min-height: 260px;
+    min-height: 300px;
   }
   .stepLabel {
     gap: 8px;
@@ -453,6 +460,11 @@
     align-items: start;
     gap: 16px;
     padding: 28px 0 32px;
+  }
+}
+@media (max-width: 359px) {
+  .tabs {
+    gap: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

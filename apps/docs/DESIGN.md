@@ -15,6 +15,6 @@ variables in [global.css](src/styles/global.css) and the home page's
 - **Docs pages:** keep Fumadocs' own search, menus, sidebar and breakpoints, and keep the home page's
   styles out of them. Wide code and diagrams scroll inside their own box.
 - **Focus and size:** a visible 3px focus ring, and home buttons at least 48px tall.
-- **Home page:** it points people to the docs. No made-up activity, numbers or prices. The Execute example
+- **Home page:** it points people to the docs. No made-up activity, numbers or prices. The example panel
   is labeled as an illustration.
 - Avoid neon, glows, gradient text and background grids outside the W panel.

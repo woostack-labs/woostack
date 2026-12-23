@@ -3,31 +3,44 @@ import styles from "./home.module.css";
 
 const steps = [
   {
-    name: "Inspect",
-    number: "01 / CONTEXT",
-    status: "Bounded scope",
-    title: "Start with the repository.",
-    copy: "Inspect project guidance and the relevant code before making the agreed change.",
-    key: "Input",
-    value: "Agreed change + repository context",
+    name: "Scope",
+    number: "01 / STEWARD",
+    status: "Asks if unclear",
+    title: "Turn the idea into an issue.",
+    copy: "Steward checks for duplicates and writes down what must be true when the work is done. If a product choice is still open, it asks you first.",
+    also: "acme/api: a fix is in review",
   },
   {
-    name: "Implement",
-    number: "02 / CHANGE",
-    status: "Agreed work",
-    title: "Make the bounded change.",
-    copy: "Implement the authorized change within the agreed scope and the project’s existing conventions.",
-    key: "Scope",
-    value: "The agreed change, with project guidance",
+    name: "Build",
+    number: "02 / ENGINEER",
+    status: "Own worktree",
+    title: "Build the change and get CI passing.",
+    copy: "Engineer starts a worker in its own worktree and stays with the pull request until checks pass. Then it hands the pull request to Reviewer.",
+    also: "acme/api: the fix is merged",
   },
   {
-    name: "Verify",
-    number: "03 / EVIDENCE",
-    status: "Human review",
-    title: "Show how it was verified.",
-    copy: "Run appropriate checks and explain the result, including what remains unverified. Deliver a PR when requested.",
-    key: "Handoff",
-    value: "Change summary + verification evidence",
+    name: "Review",
+    number: "03 / REVIEWER",
+    status: "Can send it back",
+    title: "Review the diff.",
+    copy: "Reviewer reviews one exact commit and sends anything that needs fixing back to Engineer. If the code changes, it reviews the new commit.",
+    also: "acme/docs: a new page is being built",
+  },
+  {
+    name: "Merge",
+    number: "04 / GATEKEEPER",
+    status: "Low risk only",
+    title: "Decide whether it can merge.",
+    copy: "Gatekeeper judges what could go wrong. It merges low-risk changes if you've allowed that, and brings you the rest.",
+    also: "acme/api: the fix is live",
+  },
+  {
+    name: "Watch",
+    number: "05 / SENTINEL",
+    status: "Acts on failure",
+    title: "Monitor the deploy.",
+    copy: "If the deploy fails, Sentinel finds the cause and files an issue with the evidence. The fix goes through the same steps.",
+    also: "acme/docs: the new page is in review",
   },
 ];
 
@@ -62,11 +75,11 @@ export function Workflow() {
   return (
     <div className={styles.workbench}>
       <div className={styles.workbenchHeader}>
-        <code>/woostack-execute</code>
-        <span className={styles.status}>Illustrative</span>
+        <code>acme/app</code>
+        <span className={styles.status}>Example</span>
       </div>
-      <blockquote>“Implement this agreed change and show me how you verified it.”</blockquote>
-      <div role="tablist" aria-label="Explore the Execute example" className={styles.tabs}>
+      <blockquote>“Add CSV export to the reports page.”</blockquote>
+      <div role="tablist" aria-label="Follow one change through the bots" className={styles.tabs}>
         {steps.map((item, index) => (
           <button
             key={item.name}
@@ -100,11 +113,11 @@ export function Workflow() {
         <h3>{step.title}</h3>
         <p>{step.copy}</p>
         <div className={styles.record}>
-          <span>{step.key}</span>
-          <code>{step.value}</code>
+          <span>Also</span>
+          <code>{step.also}</code>
         </div>
       </div>
-      <p className={styles.note}>Workflow illustration. No agent runs here.</p>
+      <p className={styles.note}>Illustration only. No bots run on this page.</p>
     </div>
   );
 }
