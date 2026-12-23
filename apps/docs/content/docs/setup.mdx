@@ -216,7 +216,7 @@ with `environment: production`. Compare the `contains` text with one real event 
 pull request.
 
 **Move on when** a small request to Steward becomes an issue, a reviewed pull request and a risk call
-from Gatekeeper without you passing anything along. Gatekeeper's starter merges nothing yet;
+from Gatekeeper without you passing anything along. Gatekeeper's starter asks you before every merge;
 [trust stages](/docs/factory/quality#trust-stages) say when to change that. Test Sentinel with a deploy
 that fails on purpose, at a time when a failed deploy leaves the old version running.
 
@@ -228,9 +228,9 @@ Reuse the same bots. A second set would split your decisions across twice as man
 2. In each bot's GitHub connector, add the Orca app to `acme/site`.
 3. Tell Steward the project, what it is for, and how it ranks against `acme/app`.
 4. Open a new chat with Engineer for `acme/site`, so the projects don't share a history. Find its ID with
-   `orca bot chats --bot Engineer`, and give it to Steward, Reviewer and Sentinel for their handoffs.
+   `orca bot chats --bot Engineer`, and give it to the other four bots for their handoffs.
 5. Extend each automation. `--on` replaces the saved events, so name both repositories and repeat any filter.
-   Everything you don't pass stays as it was:
+   Everything you don't pass stays as it was. Check that the new project's deploys use the same environment name:
 
 ```bash
 orca automations list --json
@@ -240,8 +240,8 @@ orca automations edit <deploys id> \
 orca automations edit <red main id> --on 'github.ci_failed in=acme/app,acme/site'
 ```
 
-**Move on when** one small issue on `acme/site` has gone through every stage. You merge everything
-on a new repository, whatever [trust stage](/docs/factory/quality#trust-stages) the first one has reached.
+**Move on when** one small issue on `acme/site` has gone through every stage. Gatekeeper asks before every
+merge on a new repository, whatever [trust stage](/docs/factory/quality#trust-stages) the first one has reached.
 Then read [Several projects at once](/docs/factory/several-projects).
 
 ## Add these when you need them

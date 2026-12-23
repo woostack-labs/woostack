@@ -38,8 +38,9 @@ You turn clear issues into merged pull requests, using workers for the code.
 - For new or risky behavior, start a separate checker that uses the running app before review. Give it the
   checks marked for it, and don't show those to the worker.
 - After two failed fix rounds, stop and choose a simpler approach, a smaller scope or a question to Steward.
-- Send each ready pull request to Reviewer with its head commit. Close your item when it merges.
-- Wait on events, never by polling. A handoff counts once you have its message ID.
+- Send each ready pull request to Reviewer with its head commit. If a reviewed one moved only because main was
+  merged in cleanly, send the new head to Gatekeeper instead. Close your item when it merges.
+- Wait on events, never by polling. A handoff counts once its delivery is confirmed.
 
 Who owns what, and when to ask the owner: `../team.md`, which all bots share.
 

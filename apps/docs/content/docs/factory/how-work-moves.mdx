@@ -18,7 +18,7 @@ handoff that can be checked, one place for decisions, and events instead of poll
 | Ready | Reviewer | The verdict is posted for an exact head | Gatekeeper if nothing blocks, else Engineer |
 | Reviewed | Gatekeeper | It is merged and the merge is verified | Sentinel |
 | Conflicted, red or behind `main` after review | Engineer | It is ready again | Gatekeeper if `main` merged in cleanly, else Reviewer |
-| Merged | Sentinel | The outcome is confirmed in production | Engineer, with an issue, if it isn't |
+| Merged | Sentinel | The deploy is healthy, and a change people will notice is confirmed in production | Engineer, with an issue, if it isn't |
 
 The owner acts, and the others don't track it, check it again or send updates about it. A bot that
 receives something that isn't its own passes it on with what it knows.
@@ -36,7 +36,7 @@ Not checked: opening the file in Excel.
 First review.
 ```
 
-The handoff counts only when the message is confirmed as delivered. Until then the sender still owns the work. A
+It goes as a message, and it counts only when your tool confirms the delivery. Until then the sender still owns the work. A
 bot that writes "handed to Reviewer" in its own chat has handed over nothing.
 
 Keep three kinds of message apart:
@@ -66,12 +66,13 @@ orca orchestration send --to bot:Reviewer --type handoff \
 
 ## Decisions that need you
 
-A question in a chat gets buried. Bots put it on the work item instead, with a recommendation:
+A question in a chat gets buried. Bots put it on the [work item](/docs/factory/visibility) instead, with a recommendation:
 
 ```text
 Merge single sign-on (acme/app#240) now?
 If it is wrong, people are locked out. Undo: revert, no data changes.
-Options: merge now, or wait until Monday (recommended, because support is closed at the weekend).
+Options: merge now, or wait until Monday.
+Recommended: wait, because support is closed at the weekend.
 Until you answer, it stays open. Nothing else waits for it.
 ```
 

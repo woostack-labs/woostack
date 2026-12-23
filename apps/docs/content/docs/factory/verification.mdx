@@ -130,7 +130,7 @@ deliberately planted bugs.
   timeout needs a reason in the pull request. Reviewer reads changes to tests first.
 - **See the test fail.** A test that never failed on the old code proves nothing about the fix.
 
-Holding a check back is a convention. On one computer, a worker could find the file.
+Holding a check back is a convention. On one computer, a worker could find it.
 
 **Our own bots don't hold checks back yet**, and their instructions don't single out weakened tests.
 
@@ -166,8 +166,8 @@ before a person looks. Kiro's team describes a
 five rounds, so their loop looks back at its own history and reconsiders.
 
 After two failed rounds, Engineer rereads the issue and picks one: a simpler approach, a smaller scope,
-or a question to Steward. Count rounds in the [watch prompt](/docs/factory/how-work-moves#events-instead-of-polling),
-because a model that starts fresh doesn't know it is on round five.
+or a question to Steward. Write the count into the instructions of each
+[wait](/docs/factory/how-work-moves#events-instead-of-polling), because a model that starts fresh doesn't know it is on round five.
 
 **Our own bots' instructions set no limit on rounds yet.**
 

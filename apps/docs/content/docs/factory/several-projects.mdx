@@ -28,7 +28,7 @@ Change the order by telling Steward. Then no bot has to guess from the tone of a
 
 - **A chat for each project.** Engineer reads only that project's history, and a reset of one leaves the
   others alone.
-- **Handoffs that name the chat.** Steward keeps each project's chat ID in the roster.
+- **Handoffs that name the chat.** Every bot that hands work to Engineer knows each project's chat.
 - **A worktree for each worker.** Two writers never share a checkout.
 - **Separate ports, databases and test accounts.** Worktrees separate files, nothing else. Two workers
   on one development database produce failures that belong to neither change.
@@ -113,9 +113,9 @@ order comes from our experience, not from a study.
 
 ## A morning with three projects
 
-`acme/app` has a stack of three with a finding on the bottom layer. `acme/api` has one pull request
-waiting for your yes. `acme/site` has a green typo fix, and overnight its deploy failed.
+`acme/app` has a stack of three with a finding on the bottom layer. `acme/api` had a failed deploy overnight and
+has one pull request waiting for your yes. `acme/site` has a green typo fix.
 
-Sentinel has already filed the deploy failure, and it goes first. Engineer fixes the bottom layer of
-the stack before touching the ones above. Gatekeeper merges the typo fix: a failed deploy holds only
-changes to the part that failed. You see one item: the question from `acme/api`.
+Sentinel has already filed the deploy failure, and it goes first. Engineer fixes the bottom layer of the stack
+before touching the ones above. Gatekeeper merges the typo fix under its low-risk grant. You see one item: the
+question from `acme/api`, which now says that the last deploy failed.

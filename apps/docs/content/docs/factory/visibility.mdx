@@ -6,8 +6,9 @@ description: Read the state of every project from one list, answer only what nee
 import { ItemStates } from "@/components/factory-diagrams";
 
 You shouldn't have to read chats to know where work stands. Every piece of work gets a work item with a
-done condition and a state, and the state tells you whether to look. Steward's item stays open until the
-outcome is real. Engineer's and Gatekeeper's cover only their part and close when they pass it on.
+done condition and a state, and the state tells you whether to look. The issue holds what was agreed; the item is a bot's own
+record of where that work stands. Steward's item stays open until the
+outcome is real. Engineer's and Gatekeeper's cover only their part and close at the merge.
 
 <ItemStates id="item-states" />
 
@@ -60,8 +61,8 @@ lists activity, stop reading it and fix the items.
 
 Work gets stuck when everyone waits for someone else. A stuck item shows no error, so something has to
 look for it. Give Steward a schedule with a precheck: a plain command
-that decides whether a run is worth paying for, without calling a model. Here it asks whether any open pull
-request has been quiet for a day.
+that decides whether a run is worth paying for, without calling a model. For example: has any open pull
+request been quiet for a day?
 
 For each stuck item, Steward asks four questions in order:
 

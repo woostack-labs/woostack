@@ -104,7 +104,7 @@ stage 2. Start at stage 1 where even a wrong pull request or issue would cost so
 | Stage | Bots may | Widen when |
 | --- | --- | --- |
 | 1. Report | Say what they would do | You agree with what they report |
-| 2. Act, you merge | Open, review and rate pull requests | You agree with the last 20 risk calls, and none was too low |
+| 2. Act, ask before merging | Open, review and rate pull requests, and merge each on your yes | You agree with the last 20 risk calls, and none was too low |
 | 3. Merge low risk | Merge what the policy calls low | A month without an incident from a low-risk merge |
 | 4. Wider low risk | Add one kind of change to the low list | The same test, for that kind |
 
@@ -128,11 +128,11 @@ the owner asks.
 
 | Limit | Holds because |
 | --- | --- |
-| Changes reach `main` only through a pull request with passing checks and no open review threads | GitHub refuses. A bot with your administrator access could still edit the rules |
+| Changes reach `main` only through a pull request with passing checks and no open review threads | GitHub refuses. A bot with your administrator access could still edit the ruleset |
 | Only the checked commit merges | GitHub refuses, but only when Gatekeeper passes the SHA |
 | Everything under **Never**, risk calls, who reviews, who merges | A model follows an instruction |
 
-All your bots use your GitHub account, so GitHub can't tell Gatekeeper from Engineer, and a bot can do
+Our bots all use one GitHub account, so GitHub can't tell Gatekeeper from Engineer, and a bot can do
 anything you can. If that isn't acceptable, run the bot on another
 computer, signed in to an account with only the access it needs. Keep production credentials off the computer where workers run.
 
