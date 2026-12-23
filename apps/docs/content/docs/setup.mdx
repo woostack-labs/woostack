@@ -33,10 +33,10 @@ To use another tool, check that it has everything the factory pages rely on:
 - `git` and `gh`, signed in to an account that can push to the repository.
 - A public repository, or a paid GitHub plan for a private one.
   [GitHub's rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
-  aren't available for private repositories on a free plan. Without one, skip step 1. Checks and reviews still
-  run, but nothing on GitHub stops a merge with a failed check or an open thread, so keep every merge for yourself.
+  aren't available for private repositories on a free plan. Without rulesets, skip step 1. Checks and reviews
+  still run, but nothing on GitHub stops a merge with a failed check or an open thread, so keep every merge for yourself.
 - The [WooStack skills](/docs/skills), installed for that agent.
-- Checks that run on every pull request and on every push to `main`, and a preview of each one if the project has a UI. [Repository structure](/docs/infrastructure/repository) covers
+- Checks that run on every pull request and on every push to `main`, and a preview or a way to run the built app if the project has a UI. [Repository structure](/docs/infrastructure/repository) covers
   the layout we use.
 
 ## 1. Lock the default branch

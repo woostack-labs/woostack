@@ -171,8 +171,9 @@ two fix attempts. Nothing limits rounds elsewhere.
 
 ## Keep checking after the merge
 
-- **Confirm the outcome, not the deploy.** A green deploy shows only that the code shipped. Gatekeeper hands
-  Sentinel the done condition with each merge that people will notice, and Sentinel repeats it in production.
+- **Confirm the outcome, not the deploy.** A green deploy shows only that the host accepted the upload. A
+  [script after each release](/docs/infrastructure/cloudflare#prove-it-is-live) shows which version is live, and
+  sign-in may need a check there too. Gatekeeper hands Sentinel the done condition with each merge that people will notice, and Sentinel repeats it in production.
   **Our own Sentinel does this only when someone asks.**
 - **Watch for longer than the deploy takes.** Compare errors and the key numbers with the hour before.
 - **Make undo faster than diagnosis.** Have the rollback command ready, keep migrations compatible with the
