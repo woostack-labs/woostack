@@ -17,10 +17,10 @@ which changes merge without you, which wait, and what makes you change your mind
 - Judge the approach before the lines. If the approach is wrong, comments on lines are wasted.
 - A finding names what goes wrong and what triggers it. Style, guesses and extra hardening aren't findings.
 
-If the head moves only because `main` was merged in cleanly, the review holds and the checks run again. If the
-change itself moved, or a conflict was resolved by hand, it needs a new review. That is why notes that don't
-block wait for a later pull request. **Our own Reviewer** lets a fix for its own note through without a second
-look.
+If the head moves only because `main` was merged in cleanly, the review and your yes still hold, and the
+checks run again. If the change itself moved, or a conflict was resolved by hand, it needs a new review. That
+is why notes that don't block wait for a later pull request. **Our own Reviewer** lets a fix for its own note
+through without a second look.
 
 Tie the merge to the exact commit you checked, so that a late push makes GitHub refuse it. That is the reviewed
 head, or the newer one after you confirmed that only `main` was merged in:
@@ -49,10 +49,6 @@ One high answer makes the change high risk. So does an unclear one.
   data, production configuration, CI and deploy workflows, required checks, test configuration, removed or
   loosened tests, releases, and the instructions your bots and assistants run on.
 
-Keep the policy short. The Claude Code team's
-[first risk model was a decision tree that flagged too many safe changes](https://claude.dev/blog/our-prs-doubled-every-45-days).
-A plain description of the system and its risks worked better.
-
 **Our own Gatekeeper judges by what could go wrong for people, data, money or access**; it doesn't score
 the three separately.
 
@@ -64,9 +60,10 @@ the three separately.
 | **By risk (what we recommend)** | People see the risky changes, bots clear the rest | Claude Code, Roblox |
 | None | People must not review code; scenarios kept outside the codebase decide | [StrongDM](https://factory.strongdm.ai) |
 
-The middle has the best published outcome data. The Claude Code team says 96% of its changes merged with one
-human or fewer, about a third with none, while reverts per 1,000 changes fell from 4.9 to 1.6 and volume grew
-more than sevenfold. Those are its own numbers, and it tested the policy on a year of past changes first.
+The middle has the best published outcome data. The Claude Code team
+[says](https://claude.dev/blog/our-prs-doubled-every-45-days) 96% of its changes merged with one human or fewer,
+about a third with none, while reverts per 1,000 changes fell from 4.9 to 1.6 and volume grew more than
+sevenfold. Those are its own numbers, and it tested the policy on a year of past changes first.
 
 Move toward the first row when a mistake is hard to undo or runs in other people's software. Move toward
 the last only when your held-back checks catch nearly everything a person would.
@@ -74,15 +71,12 @@ the last only when your held-back checks catch nearly everything a person would.
 ## An AI reviewer alone won't clear the queue
 
 At one company of 802 developers, AI use raised the number of merged pull requests, and
-[the load on each reviewer doubled](https://arxiv.org/abs/2607.01904), even though automated review soon
-covered more changes than people did. If a person still approves everything, that person is still the limit.
-These help:
+[the load on each reviewer doubled](https://arxiv.org/abs/2607.01904) even with automated review. If a person
+still approves everything, that person is still the limit.
 
-- **Smaller pull requests.** In 1,210 merged agent bug fixes, higher issue counts
-  [came mainly from larger changes](https://arxiv.org/abs/2601.20109). Aim for one idea that can be
-  reverted by itself.
-- **Earlier review.** Settle the approach on the issue, before there is code to defend.
-- **Attention where it matters.** Read migrations and permissions yourself, and let checks read the rest.
+Smaller pull requests help. In 1,210 merged agent bug fixes, higher issue counts
+[came mainly from larger changes](https://arxiv.org/abs/2601.20109). Aim for one idea that can be reverted by
+itself.
 
 ## Rules a pull request can't change
 
@@ -132,9 +126,9 @@ until you decide otherwise. Each month, compare reverts and incidents with the c
 | Only the checked commit merges | GitHub refuses, but only when Gatekeeper passes the SHA. A [stack merge](/docs/factory/large-tasks) doesn't accept a SHA, so Gatekeeper compares the heads itself |
 | Everything under **Never**, risk calls, who reviews, who merges | A model follows an instruction |
 
-Our bots all use one GitHub account, so GitHub can't tell Gatekeeper from Engineer, and a bot can do
-anything you can. If that isn't acceptable, run the bot on another
-computer, signed in to an account with only the access it needs. Keep production credentials off the computer where workers run.
+Our bots all use one GitHub account, so GitHub can't tell Gatekeeper from Engineer, and a bot can do anything you
+can. If that isn't acceptable, run the bot on another computer, signed in to an account with only the access it
+needs. Keep production credentials off the computer where workers run.
 
 <Callout title="Orca steps">
 

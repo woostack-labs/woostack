@@ -103,7 +103,7 @@ export function PullRequestSequence({ id }: { id: string }) {
       id={id}
       title="How one pull request changes owner"
       height={544}
-      description="Engineer starts a worker with the goal and the done condition. The worker reports a ready pull request with green checks. Engineer hands it to Reviewer at head a1b2c3d. Reviewer hands a finding back to Engineer, Engineer sends the fix to the worker, and hands the new head d4e5f6a to Reviewer. Reviewer hands the clean head to Gatekeeper, and Gatekeeper merges exactly that head on GitHub. GitHub then sends two events: the merge wakes Engineer to clean up, and a failed production deploy wakes Sentinel."
+      description="Engineer starts a worker with the goal and the done condition. The worker reports a ready pull request with green checks. Engineer hands it to Reviewer at head a1b2c3d. Reviewer hands a finding back to Engineer, Engineer sends the fix to the worker, and hands the new head d4e5f6a to Reviewer. Reviewer hands the clean head to Gatekeeper, and Gatekeeper merges exactly that head on GitHub. GitHub then reports the merge, which wakes two bots: Engineer to clean up, and Sentinel to confirm that the change is live."
       caption="Solid arrows are messages or commands. Dashed arrows are GitHub events that wake a bot, so nobody polls."
     >
       <g stroke="currentColor" strokeWidth="1" strokeDasharray="2 5" opacity="0.6">
@@ -156,7 +156,7 @@ export function PullRequestSequence({ id }: { id: string }) {
         Merged: close the item, remove the worktree
       </Label>
       <Label x={633} y={513}>
-        Deploy failed
+        Merged: is it live?
       </Label>
     </Diagram>
   );
