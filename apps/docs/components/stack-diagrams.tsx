@@ -1,4 +1,4 @@
-import { Diagram, Group, Label, Node } from "./diagram";
+import { Connectors, Diagram, Group, Label, Node } from "./diagram";
 
 // Callers supply a page-unique id so SVG markers and accessible names never collide.
 export function StackRuntimeDiagram({ id }: { id: string }) {
@@ -104,7 +104,7 @@ export function StackDeliveryDiagram({ id }: { id: string }) {
       title="Source apps to separate Workers"
       height={580}
       description="Three separate pnpm workspace apps, each with its own Wrangler configuration, feed one GitHub Actions release workflow: apps/site contains Astro pages and blog content; apps/app contains React, Vite, TanStack Router, Query, and the oRPC client; apps/api contains Hono and its routes. GitHub Actions checks, builds, and verifies every app. Wrangler then deploys each one, with an API token scoped to the project's account, to its own Worker: the landing Worker on example.com, the app Worker on app.example.com, and the API Worker on the app.example.com/api/* route. Both frontends are built for their hostname's root path."
-      caption="One workflow deploys every Worker; each Worker rolls back on its own. Shared UI packages are optional. Preview Workers use their own hostnames, bindings, and data. Drizzle Kit migrations are a separate release step."
+      caption="One workflow deploys every Worker; each Worker rolls back on its own. Shared UI packages are optional. Staging Workers use their own hostnames, bindings, and data. Drizzle Kit migrations are a separate release step."
     >
       <Group y={20} height={144} title="pnpm workspace sources" />
       <g
@@ -138,6 +138,74 @@ export function StackDeliveryDiagram({ id }: { id: string }) {
       <Node x={48} y={490} title="Landing Worker" lines={["example.com"]} accent />
       <Node x={280} y={490} title="App Worker" lines={["app.example.com"]} accent />
       <Node x={512} y={490} title="API Worker" lines={["app.example.com/api/*"]} accent />
+    </Diagram>
+  );
+}
+
+export function RunnerPoolDiagram({ id }: { id: string }) {
+  return (
+    <Diagram
+      id={id}
+      title="One fresh runner per job"
+      height={420}
+      description="GitHub holds queued jobs. CI jobs carry the label app-ci. The broker on your host watches the queue and starts a slot for each job. A slot is a runner that takes one job, together with its own Docker daemon. Two slots run two jobs at once and share nothing. When a job ends, its slot is removed. Release jobs carry a different label, app-release, that the pool never lists, so only a separate release runner with the deploy credentials takes them."
+      caption="Labels decide which runner takes a job, so CI and release jobs never share one."
+    >
+      <Group x={24} y={150} width={476} height={246} title="CI host" />
+      <Group x={524} y={150} width={212} height={246} title="Release host" />
+      <Connectors id={id}>
+        <path d="M 262 92 V 194" />
+        <path d="M 210 260 V 286 H 142 V 304" />
+        <path d="M 314 260 V 286 H 382 V 304" />
+        <path d="M 630 92 V 238" />
+      </Connectors>
+      <Label x={262} y={126}>
+        label app-ci
+      </Label>
+      <Label x={630} y={126}>
+        label app-release
+      </Label>
+      <Node x={142} y={26} width={240} title="Queued CI jobs" lines={["GitHub Actions"]} />
+      <Node x={530} y={26} width={200} title="Queued release" lines={["GitHub Actions"]} />
+      <Node x={162} y={194} title="Broker" lines={["Starts one slot per job"]} accent />
+      <Node x={42} y={304} title="Slot 1" lines={["Runner + own Docker"]} />
+      <Node x={282} y={304} title="Slot 2" lines={["Runner + own Docker"]} />
+      <Node
+        x={540}
+        y={238}
+        width={180}
+        title="Release runner"
+        lines={["Deploy credentials"]}
+        accent
+      />
+    </Diagram>
+  );
+}
+
+export function PrototypeAccessDiagram({ id }: { id: string }) {
+  return (
+    <Diagram
+      id={id}
+      title="From a link to a prototype"
+      height={300}
+      description="A visitor opens the prototype link. Cloudflare Access stops the request and asks for an email. If the address is in your policy, Access emails a code; with the right code, the visitor reaches the prototypes Worker and sees that version. If the address is not in the policy, no code is sent and the visitor never reaches the Worker."
+      caption="Access stands in front of every address of the Worker, so a forwarded link is useless to someone who isn't listed."
+    >
+      <Connectors id={id}>
+        <path d="M 224 73 H 280" />
+        <path d="M 480 73 H 536" />
+        <path d="M 380 106 V 204" />
+      </Connectors>
+      <Label x={508} y={30}>
+        listed + code
+      </Label>
+      <Label x={380} y={160}>
+        not listed
+      </Label>
+      <Node x={24} y={40} title="Visitor" lines={["Opens the link"]} />
+      <Node x={280} y={40} title="Cloudflare Access" lines={["Asks for email and code"]} accent />
+      <Node x={536} y={40} title="Prototypes Worker" lines={["Shows that version"]} />
+      <Node x={280} y={204} title="Stopped" lines={["No code is sent"]} />
     </Diagram>
   );
 }

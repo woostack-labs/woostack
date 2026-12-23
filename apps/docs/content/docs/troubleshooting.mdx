@@ -1,0 +1,25 @@
+---
+title: Troubleshooting
+description: Symptoms, causes and fixes for skills, agents and pull requests.
+---
+
+| Symptom | Cause and fix |
+| --- | --- |
+| The agent doesn't list a skill | It was installed in another repository, or the agent started before. Run the [install command](/docs/skills) in the repository the agent has open, then restart it. |
+| `/woostack-execute` is "command not found" | You typed it in a shell. It is a request to the agent. |
+| A skill behaves like an old version | Run `pnpx skills update --prune`, commit the result and start a new session. A running one keeps what it loaded. |
+| The agent plans or asks about a small change | Look for a rule in your `AGENTS.md` that requires plans or approvals; it applies to every task. [Init](/docs/skills/woostack-init) can trim it. |
+| It can't push or open a pull request | Run `gh auth status` in the agent's own terminal. Check GitHub before you retry, since the first try may have worked. |
+| It says "done" and the change doesn't work | Ask what was run and what was seen. Then have a second agent use [QA](/docs/skills/woostack-qa) on the running app, and turn the fault into a test. |
+| Tests pass because a test changed | Read the diff of the tests first. Restore a deleted or weakened check, and ask for the fix again. |
+| Two workers overwrote each other | They shared a folder. Give each a [worktree](https://git-scm.com/docs/git-worktree), and make sure a silent worker has stopped before you replace it. |
+| CI stays queued | No online runner has every label in `runs-on`. See [CI runners](/docs/infrastructure/ci-runners). |
+| A release passed and production is unchanged | The check didn't compare versions. See [Prove it is live](/docs/infrastructure/cloudflare#prove-it-is-live). |
+| A bot compacts on every turn | `reserveTokens` is larger than the model's window. See [Compaction](/docs/tooling#compaction-for-bots). |
+| A prototype link asks nobody to sign in, or never sends a code | See [Share prototypes](/docs/infrastructure/share-prototypes#when-it-goes-wrong). |
+
+Something else? [Debug](/docs/skills/woostack-debug) finds the cause without changing anything:
+
+```text
+/woostack-debug The nightly import has failed since Tuesday. Find out why.
+```

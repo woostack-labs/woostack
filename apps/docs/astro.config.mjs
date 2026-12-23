@@ -17,7 +17,7 @@ const moved = {
   "/docs/agent-teams/project-group-chats":
     "/docs/agent-teams#handoffs-questions-and-status-updates",
   "/docs/hermes": "/docs/agent-teams",
-  "/docs/concepts/building-rules": "/docs/concepts/workflows#authority-boundaries",
+  "/docs/concepts/building-rules": "/docs/skills#authority-boundaries",
 };
 
 export default defineConfig({

@@ -1,0 +1,78 @@
+---
+title: Install, choose and use skills
+description: Eight skills that teach a coding agent to plan, build and check work. Install them once per repository.
+---
+
+From the repository's root, with Node.js and pnpm:
+
+```bash
+pnpx skills add woostack-labs/woostack
+```
+
+Add `--skill woostack-execute` to install only one. Each works alone and has nothing to configure.
+Restart your agent if it doesn't list them.
+
+The command writes `.agents/skills/`, links for agents that look elsewhere, and `skills-lock.json`.
+Commit all three, so every worktree uses the same version.
+
+## Choose
+
+Most work needs one skill, and a clear change goes straight to Execute.
+
+| You want to | Use | You get |
+| --- | --- | --- |
+| Build, fix or simplify something | [Execute](/docs/skills/woostack-execute) | A pull request that says how it was checked |
+| Work out what to build | [Whiteboard](/docs/skills/woostack-whiteboard) | A recommendation, plan or filed issues; no code |
+| Try a screen before it is built | [Prototype](/docs/skills/woostack-prototype) | A clickable mockup to approve, outside your product |
+| Finish something too big for one pull request | [Orchestrate](/docs/skills/woostack-orchestrate) | Several workers, checked together |
+| Know why something breaks | [Debug](/docs/skills/woostack-debug) | The proven cause and the smallest fix; no changes |
+| Know whether a running app works | [QA](/docs/skills/woostack-qa) | Bugs you can reproduce; no changes |
+| See all your real components | [Design system](/docs/skills/woostack-design-system) | A catalog, or a list of where it drifted |
+| Write or trim `AGENTS.md` and similar files | [Init](/docs/skills/woostack-init) | Root documents that match the repository |
+
+Execute checks its own work, so for a change that matters, ask a second agent with fresh context to run
+QA on it. That catches behavior the writer misunderstood, which the writer's own tests repeat.
+
+## Use
+
+Name the skill, then give the result you want and how you'll know it works:
+
+```text
+/woostack-execute Export on the invoices page times out for large accounts.
+Done when an account with 50,000 invoices gets its file, and a test covers it.
+```
+
+`/woostack-execute` is a request to the agent, not a shell command. If your agent loads skills another
+way, name the skill in the sentence.
+
+<span id="authority-boundaries" />
+
+The agent makes ordinary technical choices itself and asks when the answer changes what people get, what
+it costs or what happens to their data. Naming Execute or Orchestrate counts as asking for a pull request;
+add "keep it local" to stop before the push. Merging, deploying, production data and paid services always
+need your word or a rule in the repository.
+
+## Update
+
+Skills change only when you ask. `--prune` also removes ones WooStack no longer publishes:
+
+```bash
+pnpx skills update --prune
+```
+
+Read the diff before you commit it: a skill is instructions your agents will follow.
+
+## Skills from others
+
+We use these alongside ours. They are installed separately, and they run with your agent's permissions,
+so read them first.
+
+| Skill | Use it for |
+| --- | --- |
+| [agent-browser](https://github.com/vercel-labs/agent-browser) | Using the running app in a real browser. Catches layout, navigation and loading faults that unit tests can't see. |
+| [modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance) | Current web platform APIs. Catches patterns the model learned that browsers have since replaced. |
+| [Impeccable](https://github.com/pbakaus/impeccable) | Interface critique, accessibility review and polish |
+| [Hallmark](https://github.com/Nutlope/hallmark) | New pages that shouldn't look generated |
+| [Emil Kowalski's skills](https://github.com/emilkowalski/skills) | Building and reviewing interface motion |
+| [Stageshow](https://benji.org/stageshow) | Faux product shots and demos for marketing pages |
+| [Humanizer](https://github.com/blader/humanizer) | Removing AI habits from prose |

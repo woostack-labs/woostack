@@ -13,8 +13,8 @@ pnpm verify   # tests, types, lint and format
 pnpm build
 ```
 
-- **Change a skill:** edit its folder in `skills/`, and the guide in `apps/docs/content/docs/guides/` if
-  people will notice. Then try the skill on a small real task, and say in the pull request what happened.
+- **Change a skill:** edit its folder in `skills/`. Then try the skill on a small real task, and say in
+  the pull request what happened.
 - **Change a page:** edit `apps/docs/content/docs/`. The pages under `skills/` there are generated.
 
 [AGENTS.md](AGENTS.md) has the rules that apply to every change. Pull requests run the lint check and a

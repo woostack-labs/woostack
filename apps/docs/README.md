@@ -5,9 +5,9 @@ Astro and Fumadocs, served as static files by a Cloudflare Worker named `woostac
 
 ## Check the built Worker
 
-After `pnpm build`, run `npx wrangler dev` from the root and open `/docs/getting-started`,
-`/docs/getting-started.md`, `/llms.txt` and search. `npx wrangler deploy --dry-run` checks the packaging
-without publishing.
+`pnpm build` fails on a dead internal link or anchor. After it, run `npx wrangler dev` from the root and
+open `/docs/skills`, `/docs/skills.md`, `/llms.txt` and search. `npx wrangler deploy --dry-run` checks the
+packaging without publishing.
 
 ## Cloudflare settings
 
