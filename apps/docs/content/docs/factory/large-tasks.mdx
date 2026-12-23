@@ -41,8 +41,8 @@ Engineer splits by what can merge and be undone alone, not by who might build it
 | --- | --- | --- | --- |
 | #301 Invitations table | None | High: migration | Runs forward and back on a copy of real-sized data |
 | #302 Invitations API | #301 | High: grants access | Expired, reused and foreign invitations are refused |
-| #303 Invite and accept screens, behind a flag | #302 | Low | Matches the prototype at phone and desktop width |
-| #304 Email template | None | Low | Renders in the mail preview |
+| #303 Invite and accept screens, behind a flag | #302 | High: lets people join a team | Matches the prototype at phone and desktop width |
+| #304 Email template | None | Low: copy and styling | Renders in the mail preview |
 
 #301 to #303 are a stack. #304 runs beside it. The riskiest question, whether an invitation can grant access
 to the wrong team, sits in #302, so it is answered before anyone polishes a screen.
@@ -81,7 +81,7 @@ depends on what Engineer asks of its workers.
 
 ## 6. Merge from the bottom
 
-Gatekeeper asks you once for the whole stack, because it contains high-risk layers:
+Gatekeeper asks you once for the whole stack, because every layer is high risk:
 
 > Merge team invitations (#301 to #303)? If the access check is wrong, someone could join the wrong team.
 > The flag hides only the screens: the API in #302 can be called as soon as it deploys. Expired, reused and
