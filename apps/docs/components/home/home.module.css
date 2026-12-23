@@ -13,6 +13,7 @@
 .hero h1 {
   font: 400 clamp(48px, 5.6vw, 80px) / 1.04 var(--font-display);
   letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
   text-transform: uppercase;
 }
 .hero h1 em {
@@ -139,7 +140,8 @@
   align-items: center;
 }
 .install > div {
-  min-width: 0;
+  flex-shrink: 0;
+  max-width: 100%;
 }
 .installLabel {
   font: 400 12px / 1.4 var(--font-code);
@@ -155,6 +157,10 @@
   color: var(--color-fd-muted-foreground);
   font-size: 13px;
   max-width: 42ch;
+}
+.install p a {
+  color: var(--color-fd-primary);
+  text-decoration: underline;
 }
 .workflow {
   display: grid;
@@ -226,9 +232,10 @@
 }
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   padding: 0 24px;
   border-bottom: 1px solid var(--color-fd-border);
-  gap: 24px;
+  column-gap: 24px;
 }
 .tabs button {
   background: transparent;
@@ -331,6 +338,15 @@
     width: 100%;
   }
 }
+@media (min-width: 701px) {
+  .install {
+    flex-wrap: wrap;
+  }
+  .install p {
+    flex: 1 1 18ch;
+    max-width: max-content;
+  }
+}
 @media (max-width: 1000px) {
   .page {
     width: calc(100% - 64px);
@@ -344,6 +360,9 @@
   }
   .workflow {
     gap: 40px;
+  }
+  .panel {
+    min-height: 286px;
   }
 }
 @media (max-width: 700px) {
@@ -429,14 +448,14 @@
   }
   .tabs {
     padding: 0 16px;
-    gap: 24px;
+    column-gap: 24px;
   }
   .tabs button {
     font-size: 12px;
   }
   .panel {
     padding: 20px 16px;
-    min-height: 260px;
+    min-height: 300px;
   }
   .stepLabel {
     gap: 8px;
@@ -453,6 +472,11 @@
     align-items: start;
     gap: 16px;
     padding: 28px 0 32px;
+  }
+}
+@media (max-width: 359px), (min-width: 701px) and (max-width: 760px) {
+  .tabs {
+    column-gap: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
