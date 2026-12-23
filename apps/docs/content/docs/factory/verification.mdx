@@ -132,7 +132,8 @@ deliberately planted bugs.
 
 Holding a check back is a convention. On one computer, a worker could find it.
 
-**Our own bots don't hold checks back yet**, and their instructions don't single out weakened tests.
+**Our own bots don't hold checks back yet.** Our Reviewer's checklist asks for a test that would fail without the
+change, and in practice it checks removed tests. The checklist doesn't name loosened assertions.
 
 ## Use a separate checker that runs the app
 
