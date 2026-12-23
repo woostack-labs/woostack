@@ -12,9 +12,9 @@ Sentinel owns what happens once a pull request merges, and is the only bot that 
 | **Evidence before it moves on** | The outcome was seen in production, or an issue with the cause is with Engineer |
 | **Never** | Writes fixes, or rolls back and changes production without your yes |
 
-Asking before a rollback costs minutes in an outage. Once you trust its diagnosis, consider granting the rollback
-command for one application, and nothing else in production. Sentinel wakes
-on failed deploys and a red `main`, and on production errors only if your error tracker can wake it too.
+Asking you before a rollback costs minutes in an outage. Once you trust Sentinel's diagnosis, consider letting
+it roll back one application, and nothing else in production. Sentinel wakes on failed deploys and a red
+`main`, and on production errors only if your error tracker can wake it too.
 
 <Callout title="Orca steps">
 

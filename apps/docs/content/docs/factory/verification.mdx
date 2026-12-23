@@ -5,9 +5,8 @@ description: How to know a change works when nobody reads every line.
 
 import { EvidenceTrail } from "@/components/factory-diagrams";
 
-When agents write most of the code, reading it all stops being possible and trusting it blindly stops
-being safe. What remains is evidence: each stage shows something the one before it could not, and work
-doesn't move on without it.
+When agents write most of the code, nobody can read all of it, and trusting it blindly isn't safe. So each
+stage has to show evidence that the one before it couldn't, and work doesn't move on without it.
 
 This page is about knowing whether a change works. [Quality and trust](/docs/factory/quality) is about
 who may let it through.
@@ -20,9 +19,9 @@ don't run yet.
 
 <EvidenceTrail id="evidence-trail" />
 
-The fix passed its own test on the first attempt. The checker then tried an account whose invoices were
-all refunds, which nobody had told the worker about, and got an empty file. A test written by the author of
-the fix had the same blind spot as the fix.
+The fix passed its own test on the first attempt. The checker then tried an account whose invoices were all
+refunds, which nobody had told the worker about, and got an empty file. The worker's own test had the same
+blind spot as its fix.
 
 ## Start with a done condition anyone can test
 
@@ -34,12 +33,11 @@ If you can't say how you would check it, the task isn't ready to start.
 | Make search faster | The demo catalog's slowest search returns within 300 ms in the preview |
 | Improve the empty state | It matches the approved prototype at phone and desktop width, in both themes |
 
-Include what must not change. Agents are thorough about the goal and quiet about side effects.
+Say what must not change, too. Agents work hard on the goal and rarely mention side effects.
 
 ## Automate what a machine can judge
 
-Each check catches a different kind of mistake. A gap in this table is a kind of mistake you have
-decided to find in production.
+Each check catches a different kind of mistake. If you leave one out, you find its mistakes in production.
 
 | Check | Catches | Misses |
 | --- | --- | --- |
@@ -52,10 +50,10 @@ decided to find in production.
 
 Run the cheap checks in the worktree before the pull request opens, and all of them in CI. Stripe
 [runs lint and git steps as ordinary code](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2)
-between the agent's steps instead of asking the model to remember them. Do the same with anything that
-has one right way to run: a script is cheaper than a model and doesn't skip a step.
+between the agent's steps instead of asking the model to remember them. Do the same with any step that has one
+right way to run, because a script is cheaper than a model and never skips it.
 
-When you find yourself writing the same review comment twice, turn it into a lint rule or a test.
+When the same review comment comes up twice, turn it into a lint rule or a test.
 
 ## "Nothing failed" is not "everything ran"
 
@@ -97,8 +95,8 @@ request carries evidence that someone else can repeat:
 - Accounts with more than 10,000 invoices.
 ```
 
-"Not checked" matters most. It tells the next stage where to look, and an empty one on a real change is
-a warning sign.
+"Not checked" matters most, because it tells the next stage where to look. If it is empty on a real change,
+ask why.
 
 ## The writer's report is not proof
 
@@ -112,17 +110,15 @@ a warning sign.
 | Merge | Review and checks hold at the same head | Gatekeeper | Checks automatic, the rest instruction |
 | Production | The deploy succeeded and the outcome is visible | Sentinel | Deploy alert automatic, the rest instruction |
 
-Only the rows marked automatic hold when a model gets it wrong. Move a rule from the bottom of that
-list to the top whenever you can.
+Only the automatic parts hold when a model gets it wrong, so automate more of this table whenever you can.
 
 ## Keep some checks from the writer
 
-Passing tests is weak proof when the writer could see them. On
-[SpecBench](https://arxiv.org/abs/2605.21384), frontier agents passed nearly all the visible tests but did
-worse on hidden ones, and the gap grew by 28 percentage points for every tenfold increase in code size.
-Tests that agents write themselves have a similar gap: suites written from a specification
-[scored below 60% on mutation testing](https://arxiv.org/abs/2610.13065), meaning they missed many
-deliberately planted bugs.
+Passing tests is weak proof when the writer could see them. On [SpecBench](https://arxiv.org/abs/2605.21384),
+frontier agents passed nearly all the visible tests but did worse on hidden ones, and the gap grew by 28
+percentage points for every tenfold increase in code size. Tests that agents write also miss a lot: suites
+written from a specification [scored below 60% on mutation testing](https://arxiv.org/abs/2610.13065), meaning
+they missed many deliberately planted bugs.
 
 - **Hold back one or two acceptance checks.** Steward writes them with the issue and marks them for the
   checker. Engineer passes them on without showing the worker. When the change is accepted, add them to the test suite.
@@ -130,7 +126,7 @@ deliberately planted bugs.
   timeout needs a reason in the pull request. Reviewer reads changes to tests first.
 - **See the test fail.** A test that never failed on the old code proves nothing about the fix.
 
-Holding a check back is a convention. On one computer, a worker could find it.
+Holding a check back is only a convention, because a worker on the same computer could find it.
 
 **Our own bots don't hold checks back yet.** Our Reviewer's checklist asks for a test that would fail without the
 change, and in practice it checks removed tests. The checklist doesn't name loosened assertions.
@@ -152,19 +148,19 @@ evaluator using the running app caught missing and stubbed features. It also fou
 talked itself into approving real problems, and that it was worth its cost only for work beyond what the
 model does reliably alone. So use it for new behavior and risky changes, not for a typo.
 
-Check the checker too. Once a month, compare its verdicts with what later broke. Tighten the
-instructions where it missed something, and drop a check that hasn't caught anything.
+Once a month, compare the checker's verdicts with what later broke. Tighten the instructions where it missed
+something, and drop a check that hasn't caught anything.
 
 **Our own bots don't do this yet.** Reviewer reads the change, and no separate bot runs the app on every
 pull request.
 
 ## Stop after two rounds
 
-A loop that fixes and rechecks forever produces more code, not better code. Stripe allows
+A loop that keeps fixing and rechecking adds code without making it better. Stripe allows
 [at most two CI rounds](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2)
 before a person looks. Kiro's team describes a
-[ten-line fix that has become a small subsystem](https://kiro.dev/blog/software-factory-stability/) after
-five rounds, so their loop looks back at its own history and reconsiders.
+[ten-line fix that has become a small subsystem](https://kiro.dev/blog/software-factory-stability/) after five
+rounds, so their loop looks back at its own history and reconsiders.
 
 After two failed rounds, Engineer rereads the issue and picks one: a simpler approach, a smaller scope,
 or a question to Steward. Write the count into the instructions of each
@@ -175,13 +171,13 @@ two fix attempts. Nothing limits rounds elsewhere.
 
 ## Keep checking after the merge
 
-- **Confirm the outcome, not the deploy.** A green deploy shows that the code shipped. Gatekeeper hands Sentinel
-  the done condition with each merge that people will notice, and Sentinel repeats it in production. **Our own
-  Sentinel does this only when someone asks.**
+- **Confirm the outcome, not the deploy.** A green deploy shows only that the code shipped. Gatekeeper hands
+  Sentinel the done condition with each merge that people will notice, and Sentinel repeats it in production.
+  **Our own Sentinel does this only when someone asks.**
 - **Watch for longer than the deploy takes.** Compare errors and the key numbers with the hour before.
-- **Make undo faster than diagnosis.** Know the rollback command before you need it, keep migrations
-  compatible with the previous version, and put risky behavior behind a flag. When customers are
-  affected, roll back first and find the cause after.
+- **Make undo faster than diagnosis.** Have the rollback command ready, keep migrations compatible with the
+  previous version, and put risky behavior behind a flag. When customers are affected, roll back first and
+  find the cause afterwards.
 
 Roblox [compares live health with a baseline and rolls back automatically](https://about.roblox.com/newsroom/2026/12/how-roblox-uses-ai-to-review-30000-code-changes-a-week)
 when something looks wrong. **Our own Sentinel doesn't**: it needs the owner's yes to roll back, which is
@@ -189,9 +185,9 @@ safer against a wrong diagnosis and slower in a real outage.
 
 ## Turn escapes into checks
 
-When a bug gets through, ask which stage could have caught it. If it could return, add the cheapest check
-that would have: a test before an instruction, and an instruction before a new stage. If it can't
-return, fix it and move on, because every check you add runs on every later change.
+When a bug gets through, ask which stage could have caught it. If it could return, add the cheapest check that
+would have caught it. Prefer a test to an instruction, and an instruction to a new stage. If it can't return,
+fix it and move on, because every check you add runs on every later change.
 
-In the example, the refunds-only account joins the test data. The next export change is checked against
-it with nobody having to remember.
+In the example, the refunds-only account joins the test data, so every later export change is checked against
+it.

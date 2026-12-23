@@ -5,8 +5,8 @@ description: Keep projects apart, find the real limit on throughput, and decide 
 
 import { SharedLimits } from "@/components/factory-diagrams";
 
-Starting more workers is easy. Finishing more work is not, because every project shares the same
-runners, the same review and the same person. Keep the projects apart, then manage what they share.
+Starting more workers doesn't mean finishing more work, because every project shares the same runners, the
+same review and you. Keep the projects apart, then manage what they share.
 
 <SharedLimits id="shared-limits" />
 
@@ -22,7 +22,7 @@ Steward keeps one roster, and its order settles most conflicts before they reach
 | 3 | acme/site | Small fixes only | Low |
 ```
 
-Change the order by telling Steward. Then no bot has to guess from the tone of a message what matters.
+To change the order, tell Steward, so no bot has to guess what matters from the tone of a message.
 
 ## Keep projects apart
 
@@ -30,11 +30,11 @@ Change the order by telling Steward. Then no bot has to guess from the tone of a
   others alone.
 - **Handoffs that name the chat.** Every bot that hands work to Engineer knows each project's chat.
 - **A worktree for each worker.** Two writers never share a checkout.
-- **Separate ports, databases and test accounts.** Worktrees separate files, nothing else. Two workers
-  on one development database produce failures that belong to neither change.
+- **Separate ports, databases and test accounts.** Worktrees separate only files. Two workers on one
+  development database cause failures that neither change explains.
 
-A worker's brief holds the goal, the decisions that matter and how anyone will know it works. It isn't a list
-of steps.
+A worker's brief holds the goal, the decisions that matter and how anyone will know it works, not a list of
+steps.
 
 <Callout title="Orca steps">
 
@@ -43,8 +43,8 @@ orca orchestration worker-start --worktree new-child --repo name:app --agent cla
   --name csv-export-refunds --task-title 'CSV export includes refunds' --spec-file task.md
 ```
 
-`task.md` is the brief. This starts the worker in a new worktree. To give a project its own Engineer chat, open a
-new chat with Engineer and find its ID with `orca bot chats --bot Engineer`.
+This starts a worker in a new worktree, with `task.md` as its brief.
+[Setup](/docs/setup#5-add-a-second-project) shows how to give a project its own Engineer chat.
 
 </Callout>
 
@@ -73,8 +73,8 @@ from the bottom up.
 | Review | Ready pull requests wait for a verdict | Smaller changes, better evidence, fewer started at once |
 | You | More questions wait for you each day | Record standing decisions, widen a [trust stage](/docs/factory/quality#trust-stages) |
 
-Limit work in progress to what you can verify. A practical rule: when ready pull requests are waiting,
-finish one before starting another. Count changes that are live, not workers that are busy.
+Limit work in progress to what you can verify: when ready pull requests are waiting, finish one before
+starting another. Measure progress by changes that are live, not by how many workers are busy.
 
 There is no right number of workers. In [a study of 24 people](https://arxiv.org/abs/2612.16094)
 supervising coding agents, most scored highest with more sessions than they believed they could sustain
@@ -83,10 +83,10 @@ short sessions, so find your own limit. **Our own bots set no limit on work in p
 
 ## Test changes together before they land
 
-Two green changes can break each other when they merge, for example when one renames a function the
-other has started to call. In [a benchmark of this failure](https://arxiv.org/abs/2609.25396), it was
-nearly certain in tasks built to provoke it and rare in real pairs of merged changes: 1 run in 834. So
-protect against it cheaply:
+Two green changes can break each other when they merge, for example when one renames a function the other has
+started to call. In [a benchmark of this failure](https://arxiv.org/abs/2609.25396), it was nearly certain in
+tasks built to provoke it and rare in real pairs of merged changes: 1 run in 834. So keep the protection
+cheap:
 
 - **Require branches to be up to date**, as the [setup ruleset](/docs/setup#1-lock-the-default-branch)
   does. This is simple, and enough for a few merges a day.

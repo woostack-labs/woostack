@@ -14,12 +14,13 @@ which changes merge without you, which wait, and what makes you change your mind
 
 - The bot that wrote the change doesn't review it, and the reviewer starts fresh for every pull request.
 - The verdict names a full commit SHA. It covers the change as it was at that head.
-- The approach comes before the lines. The cheapest fix for a wrong approach is to say so first.
+- Judge the approach before the lines. If the approach is wrong, comments on lines are wasted.
 - A finding names what goes wrong and what triggers it. Style, guesses and extra hardening aren't findings.
 
-If the head moves only because `main` was merged in cleanly, the review holds and the checks run again. If
-the change itself moved, or a conflict was resolved by hand, it needs a new review. So leave a note that doesn't
-block for a later pull request. **Our own Reviewer** lets a fix for its own note through without a second look.
+If the head moves only because `main` was merged in cleanly, the review holds and the checks run again. If the
+change itself moved, or a conflict was resolved by hand, it needs a new review. That is why notes that don't
+block wait for a later pull request. **Our own Reviewer** lets a fix for its own note through without a second
+look.
 
 Tie the merge to the exact commit you checked, so that a late push makes GitHub refuse it. That is the reviewed
 head, or the newer one after you confirmed that only `main` was merged in:
@@ -31,7 +32,7 @@ gh pr merge https://github.com/acme/app/pull/231 --squash \
 
 ## Judge risk apart from correctness
 
-A correct change can still be a dangerous one to be wrong about. Roblox
+Even a change that looks correct needs a second question: how bad is it if that judgment is wrong? Roblox
 [scores three things separately from correctness](https://about.roblox.com/newsroom/2026/12/how-roblox-uses-ai-to-review-30000-code-changes-a-week),
 and they work at any size:
 
@@ -43,14 +44,14 @@ and they work at any size:
 
 One high answer makes the change high risk. So does an unclear one.
 
-- **Usually low:** docs, copy, tests, styling, small tested fixes, additions nobody uses yet.
+- **Usually low:** docs, copy, tests, styling, small tested fixes.
 - **Always yours:** sign-in, permissions, billing, secrets, consent, migrations, deleting or rewriting
   data, production configuration, CI and deploy workflows, releases, and the instructions your bots and
   assistants run on.
 
 Keep the policy short. The Claude Code team's
 [first risk model was a decision tree that flagged too many safe changes](https://claude.dev/blog/our-prs-doubled-every-45-days).
-A plain description of the system and where its risks are worked better.
+A plain description of the system and its risks worked better.
 
 **Our own Gatekeeper judges by what could go wrong for people, data, money or access**; it doesn't score
 the three separately.
@@ -74,8 +75,8 @@ the last only when your held-back checks catch nearly everything a person would.
 
 At one company of 802 developers, AI use raised the number of merged pull requests, and
 [the load on each reviewer doubled](https://arxiv.org/abs/2607.01904), even though automated review soon
-covered more changes than people did. If a person still approves everything, that person is still the
-limit. Three things do help:
+covered more changes than people did. If a person still approves everything, that person is still the limit.
+These help:
 
 - **Smaller pull requests.** In 1,210 merged agent bug fixes, higher issue counts
   [came mainly from larger changes](https://arxiv.org/abs/2601.20109). Aim for one idea that can be
@@ -108,9 +109,9 @@ stage 2. Start at stage 1 where even a wrong pull request or issue would cost so
 | 3. Merge low risk | Merge what the policy calls low | A month without an incident from a low-risk merge |
 | 4. Wider low risk | Add one kind of change to the low list | The same test, for that kind |
 
-The numbers 20 and one month are our suggestions; pick your own before you start, so a good week doesn't
-decide it. To move faster, replay the policy on past pull requests, including every one you later
-reverted. If it calls those low, it isn't ready.
+The 20 calls and one month are our suggestions. Pick your own before you start, so that one good week doesn't
+decide it. To move faster, replay the policy on past pull requests, including every one you later reverted. If
+it calls those low, it isn't ready.
 
 Tell Gatekeeper in its chat when you grant a stage, and have it write the grant into its `SOUL.md`:
 
@@ -119,17 +120,16 @@ In acme/app you may merge low-risk pull requests into main, as a squash, once th
 at the same head. High or unclear risk still comes to me.
 ```
 
-**Narrow it just as deliberately.** When a low-risk merge causes an incident or a revert, that kind of
-change becomes high risk until you decide otherwise. Each month, compare reverts and incidents with the
-calls that let them through. **Our own bots don't do this yet**: a revert doesn't change the policy unless
-the owner asks.
+**Narrow it too.** When a low-risk merge causes an incident or a revert, that kind of change becomes high risk
+until you decide otherwise. Each month, compare reverts and incidents with the calls that let them through.
+**Our own bots don't do this yet**: a revert doesn't change the policy unless the owner asks.
 
 ## What is enforced
 
 | Limit | Holds because |
 | --- | --- |
 | Changes reach `main` only through a pull request with passing checks and no open review threads | GitHub refuses. A bot with your administrator access could still edit the ruleset |
-| Only the checked commit merges | GitHub refuses, but only when Gatekeeper passes the SHA |
+| Only the checked commit merges | GitHub refuses, but only when Gatekeeper passes the SHA. A [stack merge](/docs/factory/large-tasks) can't take one, so there Gatekeeper compares the heads itself |
 | Everything under **Never**, risk calls, who reviews, who merges | A model follows an instruction |
 
 Our bots all use one GitHub account, so GitHub can't tell Gatekeeper from Engineer, and a bot can do

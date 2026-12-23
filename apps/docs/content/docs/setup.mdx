@@ -6,12 +6,12 @@ description: Go from nothing to one bot-built pull request on one repository, th
 Start with two bots and one small issue. Add the other bots once that pull request has merged, and a
 second project once the first one runs without you. The examples use `acme/app`.
 
-We use and recommend [Orca](https://orca.dev/docs/bots), and everything on this page is an Orca, GitHub or shell
-step. The rest of the factory pages explain the practice first and keep the Orca commands in marked boxes.
+We use and recommend [Orca](https://orca.dev/docs/bots), so this page is all Orca, GitHub and shell steps. The
+other factory pages explain the practice first and keep Orca commands in marked boxes.
 
 ## What the tool needs to provide
 
-To use another tool, check that it has these. The factory pages rely on each of them.
+To use another tool, check that it has everything the factory pages rely on:
 
 | It needs | For |
 | --- | --- |
@@ -84,7 +84,7 @@ deliberate: the bots open pull requests as you, and GitHub doesn't let authors a
 
 ## 2. Create Engineer and Reviewer
 
-These two are enough to see one change built by one bot and judged by another. Add the repository to Orca:
+With these two, one bot builds a change and another judges it. Add the repository to Orca:
 
 ```bash
 orca repo add --path ~/code/app
@@ -133,15 +133,16 @@ The smallest change that does what was asked.
 In each bot's **Connectors** tab, add **GitHub**, install the Orca app on `acme/app`, and select
 **Turn on**. Leave **Who can ask** set to only you: anyone on that list works with your access.
 
-A new bot starts in Orca's default permission, **Full access**. **Ask for approval** is safer for bots
-that read other people's issues and comments, but every approval stops the work until you answer.
+A new bot has Orca's default permission, **Full access**. **Ask for approval** is safer for bots that read
+other people's issues and comments, but every approval stops the work until you answer.
 [Bot security](https://orca.dev/docs/bots/security) covers the choice.
 
 **Move on when** each bot, asked in its chat what it owns and what it must never do, answers correctly.
 
 ## 3. Build the first pull request
 
-This shows whether the instructions work before anything runs without you. Pick something small that you could check yourself. Write the issue with a result anyone can test:
+This shows whether the instructions work before anything runs without you. Pick something small that you can
+check yourself, and write the issue with a result anyone can test:
 
 ```bash
 cat > issue.md <<'EOF'
@@ -165,24 +166,24 @@ green. I'll merge this one myself.
 Engineer starts a worker in its own worktree, waits for CI on an event, and hands the exact head
 commit to Reviewer. Reviewer posts a comment review and sends blocking findings back.
 
-**Merge it when** the pull request shows what was run, what the export looked like before and after, and
-what wasn't checked; the review names the current head; and you exported the file yourself. You are
-checking the factory here as much as the change.
+**Merge it when** the pull request shows what was run, what the export looked like before and after, and what
+wasn't checked; the review names the current head; and you exported the file yourself. This time you are
+checking the factory as well as the change.
 
 ## 4. Add the bots around them
 
-Now take yourself out of the middle: Steward writes the issues, Gatekeeper judges the risk, and Sentinel watches
-what happens after the merge. Create **Steward**, **Gatekeeper** and **Sentinel** the same way, each with its
-[starter `SOUL.md`](/docs/roles/steward#starter-soulmd) and the GitHub connector. Send each command
-below to its bot's Home chat, so the bot knows what it is waiting for. Handoffs wake Reviewer and Gatekeeper, so
-they need none.
+These three take over the steps you just did: Steward writes the issues, Gatekeeper judges the risk, and
+Sentinel watches what happens after the merge. Create **Steward**, **Gatekeeper** and **Sentinel** the same
+way, each with its [starter `SOUL.md`](/docs/roles/steward#starter-soulmd) and the GitHub connector. Send each
+command below to its bot's Home chat, so the bot knows what it is waiting for. Handoffs wake Reviewer and
+Gatekeeper, so those two need no command.
 
 Give Gatekeeper its first policy:
 
 ```text
 Write memory/risk-policy.md. Low: docs, copy, tests, styling, small tested fixes. High: sign-in, permissions,
-billing, secrets, consent, migrations, deleting or rewriting data, production configuration, workflows and checks,
-releases, and instructions for bots or assistants. Anything unclear is high. Show me the file.
+billing, secrets, consent, migrations, deleting or rewriting data, production configuration, CI and deploy
+workflows, releases, and instructions for bots or assistants. Anything unclear is high. Show me the file.
 ```
 
 Engineer cleans up after each merge:
@@ -212,8 +213,8 @@ orca automations create --bot Sentinel --name 'Red main' \
 The deploy event exists only if GitHub records your deployments, for example through an Actions job
 with `environment: production`. Compare the `contains` text with one real event before you rely on it.
 
-`--results-to chat` matters. Without it, an automation started by a GitHub event posts its result on the
-pull request.
+Keep `--results-to chat`. Without it, an automation started by a GitHub event posts its result on the pull
+request.
 
 **Move on when** a small request to Steward becomes an issue, a reviewed pull request and a risk call
 from Gatekeeper without you passing anything along. Gatekeeper's starter asks you before every merge;
@@ -222,7 +223,7 @@ that fails on purpose, at a time when a failed deploy leaves the old version run
 
 ## 5. Add a second project
 
-Reuse the same bots. A second set would split your decisions across twice as many places.
+Reuse the same bots, because a second set would split your decisions across twice as many places.
 
 1. Add it to Orca with `orca repo add --path ~/code/site`, and lock its default branch as in step 1.
 2. In each bot's GitHub connector, add the Orca app to `acme/site`.

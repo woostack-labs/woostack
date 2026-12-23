@@ -5,8 +5,8 @@ description: Split a large request into ordered pull requests, check them as one
 
 import { LargeTaskPlan } from "@/components/factory-diagrams";
 
-A large task goes through the same stages as a small one. What changes is the planning before and the
-combining after: agents build the pieces quickly, and the pieces have to fit.
+A large task goes through the same stages as a small one, with more planning before and a combined check
+after. Agents build the pieces quickly, but the pieces also have to fit.
 
 This invented example follows one request in `acme/app`: "Let customers invite their teammates."
 
@@ -84,10 +84,13 @@ depends on what Engineer asks of its workers.
 Gatekeeper asks you once for the whole stack, because it contains high-risk layers:
 
 > Merge team invitations (#301 to #303)? If the access check is wrong, someone could join the wrong team.
-> The flag is off, so nobody sees it yet. Undo: revert #303 and #302; the new table can stay. Recommended: merge.
+> The flag hides only the screens: the API in #302 can be called as soon as it deploys. Expired, reused and
+> foreign invitations were refused in the preview. Undo: revert #303 and #302; the new table can stay.
+> Recommended: merge.
 
 #304 merges by itself as low risk, which leaves the stack behind `main`. Engineer runs `gh stack sync`, the checks
-run again, and the reviews hold because the change didn't move. Then the stack merges, as one operation that merges all the layers or none:
+run again, and the reviews hold because the change didn't move. Then the stack merges in one operation, all
+the layers or none:
 
 ```bash
 gh stack merge 303 --squash --yes
@@ -100,18 +103,18 @@ review just before running it.
 
 ## 7. Release and watch
 
-The deploy ships the code with the flag off. Sentinel confirms that the migration ran and that nothing else
-changed. Then you turn the flag on for one team, and for everyone when that team has used it.
+The deploy makes the API live while the flag still hides the screens. Sentinel confirms that the migration ran,
+that the API refuses a foreign invitation, and that nothing else changed. Then you turn the flag on for one team, and for everyone when that team has used it.
 
 **Done when:** a real invitation was accepted in production and the seat is on the invoice preview. Until
 then Steward's item stays open, even though every pull request has merged.
 
 ## When the plan breaks
 
-- **A lower layer needs a redesign.** Stop the layers above it. Their work is cheaper to redo than to bend
-  into shape.
+- **A lower layer needs a redesign.** Stop the layers above it. Redoing their work costs less than adapting
+  it.
 - **A decision turns up in the middle.** It goes to Steward, and only the work that depends on it stops.
-- **The stack grows past four or five layers.** Merge the bottom and continue from `main`. This limit is our
-  experience; long stacks spend more time on updates than on progress.
+- **The stack grows past four or five layers.** Merge the bottom and continue from `main`. In our experience,
+  longer stacks spend more time on updates than on progress.
 
 To run one large task without a team of bots, use [woostack-orchestrate](/docs/skills/woostack-orchestrate).

@@ -5,8 +5,8 @@ description: One owner at a time, explicit handoffs, decisions in one place, and
 
 import { PullRequestSequence } from "@/components/factory-diagrams";
 
-Work gets lost between owners, not inside a role. Four rules prevent most of it: one owner at a time, a
-handoff that can be checked, one place for decisions, and events instead of polling.
+Work usually gets lost when it changes owner. Four rules prevent most of that: one owner at a time, handoffs
+that can be checked, one place for decisions, and events instead of polling.
 
 <PullRequestSequence id="pull-request-sequence" />
 
@@ -20,7 +20,7 @@ handoff that can be checked, one place for decisions, and events instead of poll
 | Conflicted, red or behind `main` after review | Engineer | It is ready again | Gatekeeper if `main` merged in cleanly, else Reviewer |
 | Merged | Sentinel | The deploy is healthy, and a change people will notice is confirmed in production | Engineer, with an issue, if it isn't |
 
-The owner acts, and the others don't track it, check it again or send updates about it. A bot that
+Only the owner acts. The others don't track the work, check it again or send updates about it. A bot that
 receives something that isn't its own passes it on with what it knows.
 
 ## A handoff that can be checked
@@ -29,15 +29,15 @@ A handoff carries what the receiver needs to start without reading the sender's 
 writes `handoff.md`:
 
 ```md
-https://github.com/acme/app/pull/231, head d4e5f6a (full SHA in the pull request)
+https://github.com/acme/app/pull/231, head a1b2c3d (full SHA in the pull request)
 Closes the CSV export issue. Done when the demo account exports 12 rows.
 Checks: all green at this head.
 Not checked: opening the file in Excel.
 First review.
 ```
 
-It goes as a message, and it counts only when your tool confirms the delivery. Until then the sender still owns the work. A
-bot that writes "handed to Reviewer" in its own chat has handed over nothing.
+Engineer sends it as a message, and it counts only when your tool confirms the delivery. Until then the sender
+still owns the work, even if its own chat says "handed to Reviewer".
 
 Keep three kinds of message apart:
 
@@ -76,8 +76,8 @@ Recommended: wait, because support is closed at the weekend.
 Until you answer, it stays open. Nothing else waits for it.
 ```
 
-Ask once. Everything that doesn't depend on the answer keeps moving. A go-ahead covers the ordinary steps to
-finish that job, but not a merge or a purchase that a bot's **Never** list keeps for you.
+The bot asks once, and everything that doesn't depend on the answer keeps moving. A go-ahead covers the
+ordinary steps to finish that job, but not a merge or a purchase that a bot's **Never** list keeps for you.
 
 If you answer the same kind of question twice, have Steward record it as a standing decision.
 
@@ -102,7 +102,7 @@ A polling bot pays for every look and hides what it is waiting for. Let the even
 | Something that recurs, such as every merge | A standing rule on that event |
 | Something that produces no event | A schedule with a [cheap check in front](/docs/factory/visibility#find-stuck-work) |
 
-- **Give every wait a deadline.** Without one, an event that never comes looks the same as patience.
+- **Give every wait a deadline.** Without one, nobody notices when the event never comes.
 - **Start a new wait after each push**, because the last one ended with the first event.
 - **Read the current state first.** By the time a bot wakes, the event may be old.
 - **Wake one bot for each event.** If Engineer hands over its pull requests, a rule that also starts Reviewer on

@@ -101,10 +101,10 @@ export function PullRequestSequence({ id }: { id: string }) {
   return (
     <Diagram
       id={id}
-      title="One pull request, one owner at a time"
+      title="How one pull request changes owner"
       height={544}
       description="Engineer starts a worker with the goal and the done condition. The worker reports a ready pull request with green checks. Engineer hands it to Reviewer at head a1b2c3d. Reviewer hands a finding back to Engineer, Engineer sends the fix to the worker, and hands the new head d4e5f6a to Reviewer. Reviewer hands the clean head to Gatekeeper, and Gatekeeper merges exactly that head on GitHub. GitHub then sends two events: the merge wakes Engineer to clean up, and a failed production deploy wakes Sentinel."
-      caption="Solid arrows are messages or commands. Dashed arrows are GitHub events that wake a bot; nobody polls."
+      caption="Solid arrows are messages or commands. Dashed arrows are GitHub events that wake a bot, so nobody polls."
     >
       <g stroke="currentColor" strokeWidth="1" strokeDasharray="2 5" opacity="0.6">
         {lanes.map(([name, x]) => (
@@ -171,7 +171,7 @@ export function SharedLimits({ id }: { id: string }) {
   return (
     <Diagram
       id={id}
-      title="Projects run apart and meet at three limits"
+      title="Separate projects share three limits"
       height={344}
       description="Engineer has one chat for each project: acme/app, acme/site and acme/api. Each chat runs its own workers in separate worktrees: three in one stack, one, and two. All six feed the same three shared limits: CI runners, review, and you. Adding workers does not widen any of the three."
       caption="Chats and worktrees keep projects apart. Every project still draws on the same runners, the same review capacity and the same person."
@@ -274,7 +274,7 @@ export function EvidenceTrail({ id }: { id: string }) {
       title="The evidence behind one small fix"
       height={620}
       description="Seven stages, each adding evidence. Steward: issue 212 says 12 rows are expected and 10 are exported. Worker: a test fails before the fix and passes after, with before and after files. CI: a gate confirms all four jobs ran and passed at head d4e5f6a. Checker: exports a refunds-only account in the preview and gets 3 of 3 rows; its first attempt failed and went back to the worker. Reviewer: the cause is fixed in the right place and no test was weakened. Gatekeeper: same head, checks green, low risk, merged as 9f8e7d6. Sentinel: 9f8e7d6 is deployed and a production export has all 12 rows."
-      caption="Each stage adds something the one before it could not show. A failed check goes back to the worker; it never moves down with a note."
+      caption="A change that fails a check goes back to the worker instead of moving on with a note."
     >
       <Connectors id={id}>
         {trail.slice(1).map(([name], index) => (
@@ -310,7 +310,7 @@ export function MergeDecision({ id }: { id: string }) {
       title="Two questions before a merge"
       height={356}
       description="A pull request reviewed at an exact head reaches the first question: is it correct, meaning the review and every expected check hold at this head? If not, it goes to Engineer. If yes, the second question is how bad it would be if that answer is wrong, judged by reach, severity and how easily it can be undone. Low risk merges at that head. High risk, which includes unclear risk, goes to you, and your yes merges it. After the merge, incidents and reverts feed back into how risk is judged."
-      caption="A correct change can still be risky. The dashed line is feedback: outcomes in production change the policy."
+      caption="The dashed line is feedback: outcomes in production change the policy."
     >
       <Connectors id={id}>
         <path d="M 196 63 H 270" />

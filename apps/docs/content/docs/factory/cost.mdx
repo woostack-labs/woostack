@@ -3,8 +3,8 @@ title: Cost and context
 description: Where a factory spends its tokens, and how to keep chats short, triggers quiet and instructions small.
 ---
 
-Most of the cost of persistent bots isn't in writing code. It is in reading the same history again and in
-waking up for nothing. Both are easy to cut without checking less.
+In our experience, persistent bots spend more on rereading the same history and waking up for nothing than on
+writing code. Both are easy to cut without checking less.
 
 | Where it goes | How you notice | Fix |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ a day in a month-old chat pays close to full price for that month each time.
 
 **Compaction** replaces a long history with a summary. It makes later turns cheaper and loses detail, so
 nothing important may live only in a chat. Decisions go in the issue, state on the item, lasting facts in
-`MEMORY.md`. If starting a fresh chat would lose something, write it down now, not when the chat is full.
+`MEMORY.md`. If a fresh chat would lose something, write it down now.
 
 <Callout title="Orca steps">
 
@@ -80,9 +80,8 @@ instructions, so keep the ones they couldn't guess: unusual commands, limits and
 - `MEMORY.md`: one dated fact per line. Longer notes go in `memory/<topic>.md`, read when needed.
 - `team.md`: who owns what, once, for all bots.
 
-When a rule keeps being broken, don't write it in capitals. OpenAI's team
-[turns such rules into code](https://openai.com/index/harness-engineering/), such as a lint rule, and so
-should you.
+When bots keep breaking a rule, turn it into code, such as a lint rule. OpenAI's team
+[does the same](https://openai.com/index/harness-engineering/).
 
 ## Match the model to the job
 
@@ -102,14 +101,14 @@ This changes one automation. The bot keeps its own model for everything else.
 
 </Callout>
 
-Don't save on verification first. A second review of an unchanged commit is waste; the first review of
-every commit isn't.
+Cut verification last. Reviewing the same commit twice is waste, but every new version of a change needs its
+first review.
 
 ## Let Observer look for the rest
 
-You will not notice a bot that wakes 40 times a day for nothing, because it says nothing.
-[Observer](/docs/roles/observer) reads the run histories, chats and instructions and tells you what to
-change. A useful finding looks like this:
+You won't notice a bot that wakes 40 times a day for nothing, because it stays silent.
+[Observer](/docs/roles/observer) reads the run histories, chats and instructions and tells you what to change.
+A useful finding looks like this:
 
 ```text
 Sentinel's "Red main" rule woke for every failed feature branch this week and did nothing.
@@ -118,4 +117,4 @@ Change: replace the event with an hourly schedule and a check in front that asks
 Risk: a red main is noticed up to an hour later. Check: next week's runs should all be about main.
 ```
 
-Observer's first idea should be to delete or shorten something. A new rule, script or stage is the last.
+Observer should first try to delete or shorten something. A new rule, script or stage comes last.

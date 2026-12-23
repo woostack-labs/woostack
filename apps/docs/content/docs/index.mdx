@@ -5,12 +5,12 @@ description: Run a software factory of persistent bots that take work from reque
 
 import { FactoryLoop } from "@/components/factory-diagrams";
 
-A software factory is a team of persistent bots that takes a request to a monitored deploy, on several
-projects at once. You decide what is worth building and which risks to take. The bots do the rest and
-leave evidence at every stage, so you can trust a change without reading every line of it.
+A software factory is a team of persistent bots that takes requests through to a monitored deploy, on several
+projects at once. You decide what is worth building and which risks to take. The bots do the rest and leave
+evidence at every stage, so you can trust a change without reading every line.
 
-These pages describe how our own team works, plus the research we found worth following. Where our bots
-don't yet do what a page recommends, the page says so.
+These pages describe how our own team works and the research we follow. Where our bots don't yet do what a
+page recommends, it says so.
 
 <FactoryLoop id="factory-loop" />
 
@@ -22,27 +22,26 @@ don't yet do what a page recommends, the page says so.
 | Each change is reviewed by one bot and merged by another, never by the one that wrote it | Time to set it up, then to keep the instructions short |
 | Decisions reach you in one place, each with a recommendation | A computer that stays awake, or a server |
 
-With one project and a few changes a week, use the [skills](/docs/skills) in your coding assistant
-instead. The factory pays off when changes arrive faster than you can follow them. That is a judgment
-from our experience, not a measured threshold.
+With one project and a few changes a week, use the [skills](/docs/skills) in your coding assistant instead. In
+our experience, the factory pays off when changes arrive faster than you can follow them.
 
 ## What stays with you
 
-Bots settle everything else and tell you what they chose. They ask you only when:
+The bots ask you only when:
 
 - it is a matter of taste or product direction that nothing you said has settled;
 - it spends money, gives someone or something new access, or can't be undone;
 - it puts people's data, privacy or safety at stake;
 - it needs your hands, such as a sign-in or a test on your phone.
 
-High-risk merges fall under these. [Quality and trust](/docs/factory/quality) shows where to draw that line.
+They settle everything else and tell you what they chose. High-risk merges fall under this list, and
+[Quality and trust](/docs/factory/quality) shows where to draw that line.
 
-## Why verification is the center
+## Why verification comes first
 
-Agents write code faster than anyone can review it, so the limit is how fast you can know that a change
-works. That is why every task here starts with a done condition, every stage adds its own evidence, and
-the writer's word is never the proof. If you read one page before you set anything up, read
-[Verification](/docs/factory/verification).
+Agents write code faster than anyone can review it, so your speed depends on how quickly you can tell whether
+a change works. Every task here starts with a done condition, every stage adds its own evidence, and nobody
+takes the writer's word for it. Read [Verification](/docs/factory/verification) before you set anything up.
 
 ## Where to go next
 
