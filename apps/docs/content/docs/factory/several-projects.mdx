@@ -107,3 +107,17 @@ Decide the order once, so nobody has to negotiate it:
 Finishing comes before priority because a ready pull request goes stale and blocks what is stacked on
 it. If two urgent projects need the same person or runner, Steward asks you once which one waits. This
 order comes from our experience, not from a study.
+
+## A morning with three projects
+
+A change to `acme/api` merged last night, and its deploy failed. `acme/site` has a reviewed typo fix. `acme/app` has
+a stack of three with a finding on the bottom layer.
+
+1. **`acme/api` goes first.** The merge woke Sentinel, which followed the deploy, found the cause and handed Engineer
+   an issue. The old version kept running, so nobody messaged you at night.
+2. **`acme/site` is nearly done.** Gatekeeper merges the typo fix under its low-risk grant. That merge wakes Sentinel
+   too, which sees it go live and stays quiet.
+3. **`acme/app` comes last today, although it ranks first.** Engineer has the bottom layer fixed before anyone
+   touches the ones above.
+
+You see one item: Gatekeeper asks whether to merge the `acme/api` fix, once it is reviewed.

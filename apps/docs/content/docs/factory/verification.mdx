@@ -147,6 +147,10 @@ Anthropic [found that](https://www.anthropic.com/engineering/harness-design-long
 evaluator using the running app caught missing and stubbed features. It was worth its cost only for work beyond what
 the model does reliably alone. So use it for new behavior and risky changes, not for a typo.
 
+An untuned evaluator also talked itself into approving real problems. So once a month, compare the checker's
+verdicts with what later broke. Tighten its instructions where it missed something, and drop a check that no longer
+catches anything.
+
 **Our own bots don't do this yet.** Reviewer reads the change, and no separate bot runs the app on every
 pull request.
 
