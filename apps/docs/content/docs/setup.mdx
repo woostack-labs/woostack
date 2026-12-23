@@ -31,21 +31,28 @@ To use another tool, check that it has everything the factory pages rely on:
   holds events for up to a day while it sleeps.
 - A coding agent such as Claude Code or Codex, signed in on that computer. The bots use its plan.
 - `git` and `gh`, signed in to an account that can push to the repository.
-- A public repository, or a paid GitHub plan for a private one.
+- A public repository, or a private one on a paid GitHub plan.
   [GitHub's rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
-  aren't available for private repositories on a free plan. Without rulesets, skip step 1. Checks and reviews
-  still run, but nothing on GitHub stops a merge with a failed check or an open thread, so keep every merge for yourself.
+  aren't available for private repositories on a free plan. Without them, skip step 1 and do every merge
+  yourself. Checks and reviews still run, but GitHub won't stop a merge with a failed check or an open thread.
 - The [WooStack skills](/docs/skills), installed for that agent.
-- Checks that run on every pull request and on every push to `main`, and a preview or a way to run the built app if the project has a UI. [Repository structure](/docs/infrastructure/repository) covers
-  the layout we use.
+- Checks that run on every pull request and every push to `main`. If the project has a UI, you also need a
+  preview or a way to run the built app. [Repository structure](/docs/infrastructure/repository) covers the
+  layout we use.
 
 ## 1. Lock the default branch
 
-Do this first, because it is the only merge rule that doesn't depend on a bot following instructions.
-Require one check that fails unless every job ran and passed;
-[Verification](/docs/factory/verification#nothing-failed-is-not-everything-ran) has the job to copy. Save this as
-`main-ruleset.json`, and replace `verify` with that check's own name. A pull request may show it as `ci / verify`, with the
-workflow's name in front; leave that part out:
+Do this first, because it is the only merge rule that doesn't depend on a bot following instructions. Require
+one check that fails unless every job ran and passed;
+[Verification](/docs/factory/verification#nothing-failed-is-not-everything-ran) has the job to copy. This
+prints the exact names of the checks on `main`:
+
+```bash
+gh api --paginate repos/acme/app/commits/main/check-runs --jq '.check_runs[].name'
+```
+
+Save this as `main-ruleset.json`, and replace `verify` with your check's name as printed. A pull request can
+show it differently:
 
 ```json
 {
@@ -95,9 +102,9 @@ With these two, one bot builds a change and another judges it. Add the repositor
 orca repo add --path ~/code/app
 ```
 
-In Orca's sidebar, open **Bots**, select **+**, then **New bot**. Fill in the name, select **Create**, and do
-this for **Engineer** and **Reviewer**. Each gets a folder under `~/.orca/bots/`. Replace its `SOUL.md` with the
-starter from the [Engineer](/docs/roles/engineer#starter-soulmd) and
+In Orca's sidebar, open **Bots**, select **+**, then **New bot**. Fill in the name and select **Create**, once
+for **Engineer** and once for **Reviewer**. Each gets a folder under `~/.orca/bots/`. Replace its `SOUL.md`
+with the starter from the [Engineer](/docs/roles/engineer#starter-soulmd) and
 [Reviewer](/docs/roles/reviewer#starter-soulmd) pages.
 
 The starters follow these pages, so in a few places they ask for more than our own bots do yet. The pages say
@@ -142,9 +149,11 @@ A new bot has Orca's default permission, **Full access**. **Ask for approval** i
 other people's issues and comments, but every approval stops the work until you answer.
 [Bot security](https://orca.dev/docs/bots/security) covers the choice.
 
-A new bot also starts [two jobs of its own](https://orca.dev/docs/bots), which you change in **Bot settings…**:
+A new bot also comes with [two scheduled jobs](https://orca.dev/docs/bots), which you can change in **Bot
+settings…**:
 
-- **Look around** runs every 4 hours to suggest work. Turn it off: events and handoffs already wake these bots.
+- **Look around** runs every 4 hours to suggest work. Turn it off, because events and handoffs already wake
+  these bots.
 - **Memory upkeep** tidies the bot's notes at night, after a day with new chats. Leave it on.
 
 **Move on when** each bot, asked in its chat what it owns and what it must never do, answers correctly.
@@ -221,9 +230,10 @@ orca automations create --bot Sentinel --name 'Red main' \
 [Cost and context](/docs/factory/cost#let-observer-look-for-the-rest) shows a cheaper version. Add Steward's
 [check for stuck work](/docs/factory/visibility#find-stuck-work) too, and run its precheck once by hand.
 
-The deploy event exists only if GitHub records your deployments, for example through an Actions job
-with `environment: production`. A deployment can end as `failure` or `error`, and one `contains` matches one text,
-so the command has two events. Compare the text with one real event before you rely on it.
+The deploy event exists only if GitHub records your deployments, for example through an Actions job with
+`environment: production`. A failed deployment can end as `failure` or `error`, and each `contains` matches
+only one of them, so the command lists the event twice. Compare the text with a real event before you rely on
+it.
 
 Keep `--results-to chat`. Without it, an automation started by a GitHub event posts its result on the pull
 request.
@@ -266,6 +276,10 @@ Then read [Several projects at once](/docs/factory/several-projects).
 
 ## Undo the setup
 
-Remove each automation with `orca automations remove <id>`, then each bot under **Bot settings…** and **Delete
-bot…**. The bot's folder stays in `~/.orca/bots/` until you delete it. The ruleset is in the repository's settings
-on GitHub, under **Rules**.
+1. Remove each automation with `orca automations remove <id>`.
+2. Delete each bot under **Bot settings…** and **Delete bot…**. Its folder stays in `~/.orca/bots/` until you
+   delete that too.
+3. Delete `~/.orca/bots/team.md` if no other bot uses it.
+4. Delete the ruleset in the repository's settings on GitHub, under **Rules**.
+5. Remove the repository from the Orca app in your
+   [GitHub App settings](https://docs.github.com/en/apps/using-github-apps/reviewing-and-modifying-installed-github-apps).

@@ -76,8 +76,8 @@ insists on every result:
         run: test "$RESULTS" = "success success success success"
 ```
 
-List every other job under `needs`, and write `success` once for each. A skipped job now blocks. If a job may be skipped on purpose, have it start, say why it has nothing to
-do, and pass.
+List every other job under `needs`, and put one `success` in the last line for each. A skipped job now blocks.
+If a job may be skipped on purpose, have it start, say why it has nothing to do, and pass.
 
 ## Show evidence for the rest
 
@@ -172,9 +172,10 @@ two fix attempts. Nothing limits rounds elsewhere.
 ## Keep checking after the merge
 
 - **Confirm the outcome, not the deploy.** A green deploy shows only that the host accepted the upload. A
-  [script after each release](/docs/infrastructure/cloudflare#prove-it-is-live) shows which version is live, and
-  sign-in may need a check there too. Gatekeeper hands Sentinel the done condition with each merge that people will notice, and Sentinel repeats it in production.
-  **Our own Sentinel does this only when someone asks.**
+  [script after each release](/docs/infrastructure/cloudflare#prove-it-is-live) shows which version is live.
+  It can't sign in, so sign-in needs its own check after a release that touches it. Gatekeeper hands Sentinel
+  the done condition with each merge that people will notice, and Sentinel repeats it in production. **Our own
+  Sentinel does this only when someone asks.**
 - **Watch for longer than the deploy takes.** Compare errors and the key numbers with the hour before.
 - **Make undo faster than diagnosis.** Have the rollback command ready, keep migrations compatible with the
   previous version, and put risky behavior behind a flag. When customers are affected, roll back first and

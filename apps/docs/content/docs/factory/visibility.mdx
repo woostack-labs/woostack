@@ -81,9 +81,11 @@ orca automations create --bot Steward --name 'Stuck pull requests' --trigger '20
   --prompt 'Find open pull requests with no change for a day. For each, find who owns the next step and send that bot one handoff with what is missing. Skip any that wait on the owner or on a named event. If none are left, reply NO_REPLY.'
 ```
 
-The precheck's exit code 0 starts the run, and anything else skips it. A mistyped owner therefore skips every run
-without a warning, so run the command once by hand: without `| grep -q true`, it must print `true` or `false`. This one still runs while an old pull
+The precheck's exit code 0 starts the run, and anything else skips it. This one still runs while an old pull
 request waits for you, which is why it is twice a day and not every hour.
+
+A mistyped owner also skips every run, without a warning. So run the command once by hand, without
+`| grep -q true`, and check that it prints `true` or `false`.
 
 </Callout>
 
