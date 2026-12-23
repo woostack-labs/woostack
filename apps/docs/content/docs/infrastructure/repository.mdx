@@ -17,25 +17,26 @@ acme/app
 └── pnpm-lock.yaml
 ```
 
-This layout fits the [recommended stack](/docs/recommended-stack). The rules work with any technology.
+This layout fits the [recommended stack](/docs/recommended-stack), but the rules work with any technology.
 They rest on our experience, except where a source is linked.
 
 ## Boundaries
 
 - **An app owns its code.** Business logic, data access and vendor integrations stay in the app that needs
-  them. Two agents working on two apps then rarely touch the same file.
-- **A package needs two users.** Create it when a second app needs the code. An empty package for later
-  adds a boundary and removes no work.
+  them. Two agents working on different apps then rarely touch the same file.
+- **A package needs two users.** Create it when a second app needs the code. Before that, it adds a boundary
+  and saves no work.
 - **Outside data is checked where it enters.** Requests, webhooks and vendor responses are validated and
-  turned into your own types at the edge. Types catch mistakes in your code; they say nothing about what a
-  request contains.
+  turned into your own types at the edge. Types catch mistakes in your code but can't check what a request
+  contains.
 - **Dependencies are declared where they are used.** The root holds only tools for the whole repository.
-- **Stable interfaces are written down.** For those, only add. For everything else, change the callers in
-  the same pull request and delete the old path. Neither gives permission to discard stored data.
+- **Stable interfaces are written down.** Only add to those. For everything else, change the callers in the
+  same pull request and delete the old path. Neither rule allows discarding stored data.
 
 ## Turn rules into checks
 
-An instruction asks; a check decides. OpenAI's team does the same: when documentation falls short, they
+Agents can miss a written rule, so enforce the ones that matter with a check. OpenAI's team does this too:
+when documentation falls short, they
 [promote the rule into code](https://openai.com/index/harness-engineering/).
 
 | Rule | Enforce it with | Catches |
@@ -46,8 +47,8 @@ An instruction asks; a check decides. OpenAI's team does the same: when document
 | Dependencies are locked | `pnpm install --frozen-lockfile` | A version nobody reviewed |
 | `main` only takes checked code | Required status checks on the branch | A merge with a failed or missing check |
 
-Put every check a pull request needs behind one `verify` script. An agent then runs the same thing CI does,
-and there is one place to add the next rule.
+Put every check a pull request needs behind one `verify` script, so agents run what CI runs and a new rule has
+one place to go.
 
 Keep `AGENTS.md` for what is left: unusual commands, decisions the code doesn't show, and limits. In one
 [study of context files](https://arxiv.org/abs/2602.11988), they didn't generally raise success and added
@@ -55,9 +56,9 @@ over 20% to cost. Agents did follow them, and repository overviews didn't help.
 
 ## Production
 
-- Migrations run in order through the release, never from someone's computer. Each one works with the
+- Migrations run in order through the release, never from someone's computer. Each one must work with the
   version that is still live, because rolling back code doesn't undo it.
 - Secrets live in the host's secret store. The repository lists only their names.
-- Private data is protected on the server. Hiding a page protects nothing.
+- Private data is protected on the server. Hiding a page doesn't protect its data.
 - Logs leave out credentials and personal data.
-- A backup counts once a restore has been tried.
+- A backup doesn't count until you've restored from it.

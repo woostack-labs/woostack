@@ -5,15 +5,15 @@ description: TypeScript choices for a public site, a signed-in app and an API, p
 
 import { StackRuntimeDiagram } from "@/components/stack-diagrams";
 
-For a new product with a public site, a signed-in app and an API. An existing repository keeps what it
-has. The choices favor types that cross the network, static output and tools that fail loudly, because an
-agent fixes what a check tells it about.
+Use this stack for a new product with a public site, a signed-in app and an API. Keep what you have in an
+existing repository. We favor types shared across the network, static output and tools that fail loudly,
+because agents fix what a check reports.
 
 | Part | Use |
 | --- | --- |
 | Language and workspace | TypeScript, ES modules, Node.js, pnpm workspaces. Turborepo when task caching pays off. |
 | Public site, blog, docs | Astro, with Fumadocs for documentation |
-| App | React, Vite, TanStack Router and TanStack Query. Not TanStack Start. |
+| Web app | React, Vite, TanStack Router and TanStack Query. Not TanStack Start. With a phone app as well, [Expo can build both](#mobile). |
 | API | Hono, oRPC, Zod |
 | Database | Neon PostgreSQL, Drizzle ORM, Drizzle Kit, `pg`, through Hyperdrive |
 | Sign-in | [Managed Neon Auth](https://neon.com/docs/auth/overview) |
@@ -25,7 +25,7 @@ Add these when the product needs them:
 | Need | Use |
 | --- | --- |
 | Mobile | [React Native, Expo, Expo Router](#mobile) |
-| Desktop | [Tauri](#desktop) with the same React and Vite app |
+| Desktop | [Tauri](#desktop) around the same web app |
 | AI features | [TanStack AI](#ai-features) with direct provider adapters |
 | Component catalog | Storybook |
 | Charts, dates, carousels, date pickers | Recharts, date-fns, Embla Carousel, React Day Picker |
@@ -35,8 +35,7 @@ Add these when the product needs them:
 | Product analytics | [PostHog](https://posthog.com/docs/product-analytics) |
 | Profit per product | [OpenProfit](https://openprofit.dev/) |
 
-These are our recorded choices and rest on our experience, not a benchmark. [Our own products](#where-our-products-differ)
-differ in a few places.
+These choices rest on our experience, not a benchmark.
 
 ## What checks it
 
@@ -47,13 +46,13 @@ differ in a few places.
 | Oxlint and Oxfmt | Known bug patterns; diffs full of formatting | Wrong behavior |
 | [Token lint rules](#lint-every-consumer) | Colors and sizes the agent invented | A valid token in the wrong place |
 | Vitest and React Testing Library | Wrong logic and component states | Routing, sign-in, real layout |
-| Playwright on the built apps | Journeys that break although every part passes | The real sign-in provider and hostnames |
-| [Staging](/docs/infrastructure/cloudflare#check-before-the-merge) | Callback, cookie, CORS and route mistakes | Production data and load |
-| [Capped evals](#check-a-prompt-or-model-change) | A prompt or model change that makes answers worse | Questions nobody put in the set |
+| Playwright on the built apps | Journeys that break even though every part passes | The real sign-in provider and hostnames |
+| [Production check after each release](/docs/infrastructure/cloudflare#prove-it-is-live) | Hostname, cookie, callback and route mistakes | Anything before users can meet it |
+| [Capped evals](#check-a-prompt-or-model-change) | A prompt or model change that makes answers worse | Cases nobody put in the set |
 
 Use Node's test runner with `tsx` for standalone scripts. Run PostgreSQL in Docker Compose for local tests,
-with a local Better Auth server standing in for sign-in. The stand-in proves your code and not Neon Auth, so
-test login, session restore and logout against the real one before a release.
+with a local Better Auth server standing in for sign-in. The stand-in tests your code, not Neon Auth, so check
+login, session restore and logout against the real service before a release.
 
 ## Runtime architecture
 
@@ -62,13 +61,13 @@ test login, session restore and logout against the real one before a release.
 - **One account per project.** Account-wide permissions, such as D1's, then can't reach another product.
 - **One origin for app and API.** The session cookie stays on `app.example.com` and app calls need no CORS.
   The public site is another origin, so its calls to the API need a CORS policy.
-- **Workers release and roll back separately.** The price is that app and API are never updated at the same
-  instant, so the API must work with the app version that is live.
+- **One Worker per app.** The app and its API ship and roll back together, so they can't drift apart. A tab
+  opened before a release still runs the old app, so the API must keep working with the previous version.
 - **The API decides access.** It verifies the session and checks permission on every request. TanStack Query
-  is a cache, not a guard.
-- **An extra app gets its own Worker**, on a subdomain or a path. A
+  only caches data; it doesn't protect it.
+- **The public site and any extra app get their own Worker**, on a subdomain or a path. A
   [Cher Ami](https://github.com/woostack-labs/cherami) feedback board on `feedback.example.com` can then ship
-  without touching the product.
+  without touching the product. One of ours still serves its public site from the app's Worker.
 
 Astro builds public pages ahead of time, so readers and crawlers get the content without JavaScript. Add
 [islands](https://docs.astro.build/en/guides/framework-components/) for interactive parts, and
@@ -107,8 +106,8 @@ and each theme in its own:
 }
 ```
 
-[Style Dictionary](https://styledictionary.com/) turns that into CSS variables, a typed TypeScript object, and
-a React Native theme with numbers for lengths:
+[Style Dictionary](https://styledictionary.com/), or a generator of your own that does the same, turns that
+into CSS variables, a typed TypeScript object, and a React Native theme with numbers for lengths:
 
 ```js
 // packages/tokens/build.mjs
@@ -203,30 +202,38 @@ React Native styles are TypeScript, so Oxlint checks them through its
 }
 ```
 
-That covers colors. We found no published rule for sizes, so write a small local one that rejects number
-literals for spacing, type and radius.
+The plugin is no longer actively released, but its color rule still works. We found no published rule for
+sizes, so write a small local one that rejects number literals for spacing, type and radius. Two of our
+products have rules like these for the app. None of ours lints its public site's CSS yet.
 
 ## Mobile
 
-Start with the web app. Build a native one when app stores or native interaction matter, and go straight to
-Expo: Capacitor in between is a second migration.
+Build a phone app when app stores or native interaction matter, and go straight to Expo. Starting with
+Capacitor means migrating twice. There are then two good ways to build the web app:
 
-- **Share** business logic, validation, API types, translations and tokens. Keep navigation and device code
-  separate.
+| Web app | Choose it when | Cost |
+| --- | --- | --- |
+| Expo builds both | The same screens work on a phone and in a browser. We chose this for simplicity: each screen is written once. | The browser gets a phone app's components and conventions |
+| Separate React and Vite app | The web app needs its own layouts, such as dense tables or keyboard-driven work, or libraries that need the DOM | Each screen is built twice |
+
+Both build to static files, so they [deploy the same way](/docs/infrastructure/cloudflare).
+
+- **With separate apps, share** business logic, validation, API types, translations and tokens. Keep
+  navigation and device code apart.
 - **Reuse a web screen** inside the native app with
   [Expo DOM components](https://docs.expo.dev/guides/dom-components/). They run in a WebView, so rebuild
   lists, forms and gestures natively first.
 - **Bottom sheets:** wrap
-  [`@swmansion/react-native-bottom-sheet`](https://docs.swmansion.com/react-native-bottom-sheet/) in one shared
-  component. It runs gestures in native code, works on the web and lets you draw the surface. It needs
-  React Native 0.82 or later.
+  [`@swmansion/react-native-bottom-sheet`](https://docs.swmansion.com/react-native-bottom-sheet/) in one
+  shared component. It runs gestures in native code, works on the web and lets you supply your own sheet
+  surface. It needs React Native 0.82 or later.
 - **Release** with [EAS Build](https://docs.expo.dev/deploy/build-project/) and
   [EAS Submit](https://docs.expo.dev/deploy/submit-to-app-stores/). A website in a native shell can fail
   Apple's [minimum functionality rule](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality).
 
-The app calls the API by its full HTTPS address, so cookies and redirects behave differently from the web.
-Prove login, session restore, one authenticated request and logout on a real device before you move any
-screens. A simulator or a web build can hide those failures.
+The phone app calls the API by its full HTTPS address, so cookies and redirects behave differently from the web.
+Before you move any screens, prove login, session restore, one authenticated request and logout on a real
+device. A simulator or a web build can hide failures there.
 
 ## Desktop
 
@@ -242,13 +249,13 @@ calls through direct adapters such as `@tanstack/ai-anthropic`. Call it from an 
 keep keys in Worker secrets, never in `VITE_*` or `EXPO_PUBLIC_*`. React Native needs an absolute URL and the
 [XHR transport](https://tanstack.com/ai/latest/docs/getting-started/quick-start-react-native).
 
-Add a gateway such as [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) when switching providers or
-one bill is worth another service in the request path.
+Add a gateway such as [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) when easier provider switching
+or a single bill is worth another service in the request path.
 
 ### Check a prompt or model change
 
-Types and tests don't show that answers got worse, and production metrics only show cost, speed and errors.
-Before promoting a change:
+Types and tests can't tell you that answers got worse, and production metrics show only cost, speed and
+errors. Before promoting a change:
 
 1. Keep a set of invented cases in the repository, each with the properties its output must have. Never copy
    a real prompt, reply or document into it.
@@ -258,15 +265,41 @@ Before promoting a change:
    compare a sample side by side.
 4. Promote only if nothing regressed, and record both results in the pull request.
 
-A user's bad answer becomes a new invented case that fails the same way before the fix.
+When a user gets a bad answer, add an invented case that fails the same way, then fix it.
 
-### Change wording without a release
+### Change prompt wording without a release
 
-Put reviewed wording in the payload of a PostHog
-[multivariate flag](https://posthog.com/docs/feature-flags/creating-feature-flags#multivariate-flag-payloads),
-one variant per version, and give the new one a small share first. Bundle the current wording as a fallback:
-[local evaluation](https://posthog.com/docs/feature-flags/local-evaluation) has no value until definitions
-load, and a Worker that builds a new client per request loses its cache each time.
+Keep prompt wording in PostHog [prompt management](https://posthog.com/docs/prompt-management) and fetch it by
+label. Publishing saves a version. Moving the `production` label to it is the release, and moving the label
+back is the rollback.
+
+```ts
+// apps/api/src/support-tone.ts
+import { Prompts } from "@posthog/ai";
+import { env } from "cloudflare:workers";
+
+const bundled = "Answer in plain words and keep it short."; // update it when you move the label
+
+const prompts = new Prompts({
+  personalApiKey: env.POSTHOG_PROMPT_KEY,
+  projectApiKey: env.POSTHOG_PROJECT_TOKEN,
+  host: "https://us.posthog.com",
+});
+
+export async function supportTone() {
+  const fetched = prompts.get("support-tone", { label: "production", fallback: bundled });
+  const timeout = new Promise<undefined>((resolve) => setTimeout(resolve, 2500));
+  return (await Promise.race([fetched, timeout]))?.prompt ?? bundled;
+}
+```
+
+- **Create the client once, outside the request.** It holds the cache, so a client per request fetches every
+  time. Each running copy of the Worker has its own cache and sees a moved label within five minutes.
+- **When PostHog fails,** the client returns its last cached version, or the bundled text if it has none. It
+  waits ten seconds for an answer, which is why the example has a shorter limit.
+- **The key** is a project secret key with only the `llm_prompt:read` scope, stored as a Worker secret.
+- **A label moves everyone at once.** To compare two versions on real users first, run a
+  [prompt experiment](https://posthog.com/docs/prompt-management/prompt-experiments).
 
 Permissions, schemas, tool definitions and safety rules stay in code, where tests cover them.
 
@@ -282,14 +315,14 @@ retention terms don't cover a copy you sent elsewhere.
 ## Payments and analytics
 
 - Grant paid access from [verified Stripe webhooks](https://docs.stripe.com/webhooks), never from the return
-  URL. Check the signature on the raw body, and expect events twice and out of order.
+  URL. Check the signature on the raw body, and handle events that arrive twice or out of order.
 - Decide which events and [replay masking](https://posthog.com/docs/session-replay/privacy) you want before
   the first production event. By default only form inputs are masked, not other text.
 - OpenProfit estimates some provider costs from usage. Compare them with the invoice.
 
 ## Search engines
 
-| Item | Public site | App and staging |
+| Item | Public site | App |
 | --- | --- | --- |
 | Indexing | Allowed | `noindex` in the HTML or an `X-Robots-Tag` header |
 | `robots.txt` | One per hostname | Don't block a `noindex` page, or crawlers never see the rule |
@@ -297,14 +330,15 @@ retention terms don't cover a copy you sent elsewhere.
 | Missing page | HTTP 404 | The app's own message |
 | Moved page | HTTP redirect | Not needed |
 
-Filter drafts in every place they can leak: routes, indexes, RSS, sitemap and search. A draft missing from
-the index can still have a public page. A future date publishes nothing until the next build.
+Filter drafts everywhere they can leak: routes, indexes, RSS, sitemap and search. A draft missing from the
+index can still have a public page. A post with a future date appears only when you build again after that
+date.
 
 ## Scale
 
 Measure first: slow queries, lock waits, pool waits and API tail latency. Then try indexes, bounded results,
-fewer round trips and shorter transactions. Edge code doesn't move the database closer, so ten queries in a row
-from far away stay slow. After that:
+fewer round trips and shorter transactions. Running code at the edge doesn't move the database closer, so ten
+queries in a row from a distant region stay slow. If that isn't enough:
 
 | Measured problem | Add | What it costs |
 | --- | --- | --- |
@@ -314,21 +348,9 @@ from far away stay slow. After that:
 | Strict quotas, rooms, coordination | [Durable Objects](https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/) | One busy object becomes the bottleneck |
 | Abuse limits | [Rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) | Approximate, and counted per location |
 | Bursts of writes, imports, notifications | [Queues](https://developers.cloudflare.com/queues/reference/delivery-guarantees/) | Delivered at least once, so handlers must tolerate repeats |
-| Reads that fill the primary after tuning | [Neon read replicas](https://neon.com/docs/introduction/read-replicas) | Same region only, slightly behind, no extra write capacity |
+| Reads that still overload the primary after tuning | [Neon read replicas](https://neon.com/docs/introduction/read-replicas) | Same region only, slightly behind, no extra write capacity |
 | One hot row or one huge customer | A different data model, then isolation, then sharding | Routing, migrations and queries across shards |
 
 A larger connection pool can make overload worse. Leave room in
 [Hyperdrive's limit](https://developers.cloudflare.com/hyperdrive/configuration/tune-connection-pool/) for
 migrations and other clients.
-
-## Where our products differ
-
-Several of our products are mobile first, and we haven't adopted everything we now recommend:
-
-| Recommended | What some of them run |
-| --- | --- |
-| React and Vite for the web app | Expo's web build, from the same code as the mobile apps |
-| Separate app and API Workers | One Worker that serves the app's files and the API |
-| Direct AI provider adapters | TanStack AI through Vercel AI Gateway |
-| Style Dictionary and Stylelint | Our own small generator and Oxlint rules over the same JSON format |
-| Staging before release | Checks on the built apps in CI, then on production after the release |

@@ -6,7 +6,7 @@ description: The agent environment, coding harness and extensions we use, with t
 | Tool | What it's for |
 | --- | --- |
 | [Orca](https://orca.dev) | Agents, worktrees, terminals and review in one app. The [bot team](/docs/agent-teams) runs on it. |
-| [Pi](https://pi.dev/) | The coding harness: a small core that you extend |
+| [Pi](https://pi.dev/) | The coding harness, with a small core that you extend |
 | [Tailscale](https://tailscale.com/) | Reaching the machine your bots run on over a private network |
 
 These are our choices, from experience. The [skills](/docs/skills) don't depend on any of them.
@@ -31,15 +31,15 @@ Install one with `pi install npm:<name>`. An extension runs code with your permi
 
 | Extension | What it adds |
 | --- | --- |
-| [@howarewoo/pi-subagents](https://github.com/woostack-labs/pi-subagents) | Helpers with their own context and tools. A helper that didn't write the change can check it, which catches what the writer took for granted. |
+| [@howarewoo/pi-subagents](https://github.com/woostack-labs/pi-subagents) | Helpers with their own context and tools. One that didn't write a change can check it, which catches what the writer took for granted. |
 | [@howarewoo/pi-schedule](https://github.com/woostack-labs/pi-schedule) | Prompts that wake the session later. They fire only while that session runs. |
 | [@howarewoo/pi-btw](https://github.com/woostack-labs/pi-btw) | Read-only side questions while the main agent works |
-| [@juicesharp/rpiv-ask-user-question](https://github.com/juicesharp/rpiv-mono/tree/main/packages/rpiv-ask-user-question) | Questions with options, in place of a guess |
+| [@juicesharp/rpiv-ask-user-question](https://github.com/juicesharp/rpiv-mono/tree/main/packages/rpiv-ask-user-question) | Questions with options, so the agent asks instead of guessing |
 | [@juicesharp/rpiv-todo](https://github.com/juicesharp/rpiv-mono/tree/main/packages/rpiv-todo) | A visible task list |
-| [pi-web-access](https://github.com/nicobailon/pi-web-access) | Search and page fetching, so a version or flag is looked up, not remembered |
+| [pi-web-access](https://github.com/nicobailon/pi-web-access) | Search and page fetching, to check a version or flag rather than recall it |
 | [pi-zentui](https://github.com/lmilojevicc/pi-zentui) | A customized editor, message view and footer |
 
-Helpers share the folder they start in. Give two that write their own worktrees.
+Helpers share the folder they start in, so if two of them edit files, give each its own worktree.
 
 ## Compaction for bots
 

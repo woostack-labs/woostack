@@ -5,26 +5,28 @@ description: Run private repositories' GitHub Actions jobs on your own machines,
 
 import { RunnerPoolDiagram } from "@/components/stack-diagrams";
 
-Parallel agents push far more often than people do, and a repository with one persistent runner makes them
-queue. [ci-runner-pool](https://github.com/woostack-labs/ci-runner-pool) runs several jobs at once on
-machines you own and gives each job a runner that exists only for that job.
+Parallel agents push far more often than people do, and with one persistent runner per repository their jobs
+queue. [ci-runner-pool](https://github.com/woostack-labs/ci-runner-pool) runs several jobs at once on machines
+you own. Its broker watches for queued jobs and starts a fresh runner for each one.
 
 <RunnerPoolDiagram id="runner-pool" />
 
 Each slot is a runner and its own Docker daemon, so two jobs never share a port, a workspace or a Postgres
-container. The workspace is wiped after each job, so none passes on what an earlier one left behind.
+container. The workspace is wiped after each job, so a job can't pass on files an earlier one built. Only the
+`_tool` cache of downloaded tools is kept.
 
 ## When it fits
 
 | Situation | Use |
 | --- | --- |
-| Public repository | GitHub-hosted runners: free, and [GitHub advises almost never using self-hosted ones](https://docs.github.com/en/actions/reference/security/secure-use), because anyone can open a pull request that runs code on them. The broker refuses public repositories. |
-| Private repositories on a personal account | The pool. Personal accounts can't share runners between repositories. |
+| Public repository | GitHub-hosted runners. They are free, and [GitHub advises almost never using self-hosted ones](https://docs.github.com/en/actions/reference/security/secure-use), because anyone can open a pull request that runs code on them. The broker refuses public repositories. |
+| Private repositories on a personal account | The pool, because personal accounts can't share runners between repositories |
 | Private repositories in an organization | The organization's own shared runners first |
 
-GitHub [doesn't charge for self-hosted runner minutes](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
-You pay for the machine, its power and your time when it breaks. A host that sleeps fails the job it was
-running.
+GitHub
+[doesn't charge for self-hosted runner minutes](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+You pay for the machine, its power and your time when it breaks. If the host sleeps, the job it is running
+fails.
 
 ## Set up one host
 
@@ -54,7 +56,8 @@ three decisions:
 }
 ```
 
-These are the settings to decide on. Start from the README's `broker.example.json`, which has the rest.
+These are the settings to decide on; the README's `broker.example.json` has the rest. Then use the CI label in
+the workflow:
 
 ```yaml
 jobs:
@@ -68,27 +71,27 @@ Queue a job and watch a `jitpool-` runner appear under the repository's **Settin
 ## Keep releases apart
 
 A started runner takes the oldest queued job its labels match, which may not be the job it was started for.
-The broker's workflow list doesn't change that. Only labels do, so split them before the pool serves the
-repository.
+The broker's `workflows` list doesn't prevent that. Only labels do, so give releases their own label before
+the pool serves the repository.
 
 | Release job runs on | Do this | Trade-off |
 | --- | --- | --- |
-| The pool | List its label under `priority_labels`, and use only that label in `runs-on`. Poll mode only. | Releases go ahead of queued CI, on the machine that also runs pull request code. |
-| Its own runner | Use a label the pool never lists | One more runner to look after, but deploy credentials never reach the CI host. |
+| The pool | List its label under `priority_labels`, and use only that label in `runs-on`. Poll mode only. | Releases go ahead of queued CI, but on the machine that also runs pull request code |
+| Its own runner | Use a label the pool never lists | One more runner to look after, but deploy credentials never reach the CI host |
 
 We run releases on their own runner. Prefer that wherever pull requests run code you haven't read.
 
 ## Add a second host
 
 Change `mode` to `scaleset` on every host that serves the repository. GitHub then gives each job to exactly
-one host; mixing modes can start two runners for one job. The
+one host. If hosts use different modes, two runners can start for one job. The
 [runner scale set](https://docs.github.com/en/actions/concepts/runners/runner-scale-sets) API is in public
 preview, so its interface may change. If it breaks, set every host back to `poll` and restart the brokers.
 
-A job that asks for an architecture, such as `X64`, never runs on a host without it. Leave it out of
-`runs-on` unless the job needs it.
+A job that asks for an architecture, such as `X64`, never runs on a host without it. Leave the architecture
+out of `runs-on` unless the job needs it.
 
 ## Stop using it
 
-Wait until GitHub shows no busy runner, stop the broker on each host, then point `runs-on` at another
-runner. Containers that look idle aren't proof: the job GitHub assigned may still be running.
+Wait until GitHub shows no busy runner, stop the broker on each host, then point `runs-on` at another runner.
+Go by GitHub rather than the containers, which can look idle while a job is still running.

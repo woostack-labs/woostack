@@ -25,13 +25,13 @@ Most work needs one skill, and a clear change goes straight to Execute.
 | Work out what to build | [Whiteboard](/docs/skills/woostack-whiteboard) | A recommendation, plan or filed issues; no code |
 | Try a screen before it is built | [Prototype](/docs/skills/woostack-prototype) | A clickable mockup to approve, outside your product |
 | Finish something too big for one pull request | [Orchestrate](/docs/skills/woostack-orchestrate) | Several workers, checked together |
-| Know why something breaks | [Debug](/docs/skills/woostack-debug) | The proven cause and the smallest fix; no changes |
-| Know whether a running app works | [QA](/docs/skills/woostack-qa) | Bugs you can reproduce; no changes |
-| See all your real components | [Design system](/docs/skills/woostack-design-system) | A catalog, or a list of where it drifted |
+| Know why something breaks | [Debug](/docs/skills/woostack-debug) | The proven cause and the smallest fix; no code changes |
+| Know whether a running app works | [QA](/docs/skills/woostack-qa) | Steps to reproduce each bug; no code changes |
+| See all your real components | [Design system](/docs/skills/woostack-design-system) | A catalog, or a list of where it no longer matches the code |
 | Write or trim `AGENTS.md` and similar files | [Init](/docs/skills/woostack-init) | Root documents that match the repository |
 
-Execute checks its own work, so for a change that matters, ask a second agent with fresh context to run
-QA on it. That catches behavior the writer misunderstood, which the writer's own tests repeat.
+Execute checks its own work, but if it misunderstood the request, its tests repeat the mistake. For a change
+that matters, have a second agent with fresh context run QA on it.
 
 ## Use
 
@@ -42,15 +42,15 @@ Name the skill, then give the result you want and how you'll know it works:
 Done when an account with 50,000 invoices gets its file, and a test covers it.
 ```
 
-`/woostack-execute` is a request to the agent, not a shell command. If your agent loads skills another
-way, name the skill in the sentence.
+`/woostack-execute` is a request to the agent, not a shell command. If your agent has no slash commands, name
+the skill in your request.
 
 <span id="authority-boundaries" />
 
-The agent makes ordinary technical choices itself and asks when the answer changes what people get, what
-it costs or what happens to their data. Naming Execute or Orchestrate counts as asking for a pull request;
-add "keep it local" to stop before the push. Merging, deploying, production data and paid services always
-need your word or a rule in the repository.
+The agent makes ordinary technical choices itself. It asks when the answer changes what users get, what it
+costs or what happens to their data. Naming Execute or Orchestrate counts as asking for a pull request; add
+"keep it local" to stop before the push. Merging, deploying, touching production data and using paid services
+always need your approval or a repository rule that allows them.
 
 ## Update
 
@@ -64,8 +64,8 @@ Read the diff before you commit it: a skill is instructions your agents will fol
 
 ## Skills from others
 
-We use these alongside ours. They are installed separately, and they run with your agent's permissions,
-so read them first.
+We also use these. Install each one separately, and read it first, because it runs with your agent's
+permissions.
 
 | Skill | Use it for |
 | --- | --- |
