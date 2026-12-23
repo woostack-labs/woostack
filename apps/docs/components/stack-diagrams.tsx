@@ -8,7 +8,7 @@ export function StackRuntimeDiagram({ id }: { id: string }) {
       title="One account, one Worker per app"
       height={670}
       description="The browser visits example.com for the public site or app.example.com for the app. Each has its own Worker in the project's own Cloudflare account. The public site Worker serves Astro HTML and files. The app Worker serves the React app's files, and runs the API for every path under /api/. The API is built with Hono, oRPC, and Zod, and uses Drizzle and pg through Hyperdrive to reach the external Neon PostgreSQL database. Optional extra Workers, such as a Cher Ami feedback board on feedback.example.com, live in the same account. The app uses managed Neon Auth for sign-in and sessions."
-      caption="Solid arrows show request and data flow; the dashed arrow shows sign-in. The app and its API share one Worker and one origin. The API verifies sessions and authorization; the browser never connects directly to the database."
+      caption="Solid arrows show request and data flow; the dashed arrow shows sign-in. The app and its API share one Worker and one origin. The API checks sessions and permissions, and the browser never connects directly to the database."
     >
       <Group y={246} height={274} title="Project account" />
       <g
@@ -90,7 +90,7 @@ export function StackDeliveryDiagram({ id }: { id: string }) {
       title="Three source apps, two Workers"
       height={596}
       description="Three pnpm workspace apps feed one GitHub Actions release workflow: apps/site contains the Astro public site; apps/app contains React, Vite, TanStack Router, Query, and the oRPC client; apps/api contains Hono and its routes. GitHub Actions checks, builds, and verifies every app. Wrangler then deploys two Workers with an API token scoped to the project's account. The app Worker carries the app's files and the API, on app.example.com. The public site Worker serves example.com."
-      caption="One workflow deploys both Workers; each rolls back on its own. Shared UI packages are optional. After the deploy, a script checks production. Drizzle Kit migrations are a separate release step."
+      caption="One workflow deploys both Workers, and you can roll back either one without the other. Shared UI packages are optional. After the deploy, a script checks production. Drizzle Kit migrations are a separate release step."
     >
       <Group y={20} height={144} title="pnpm workspace sources" />
       <g

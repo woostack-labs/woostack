@@ -12,8 +12,8 @@ you own. Its broker watches for queued jobs and starts a fresh runner for each o
 <RunnerPoolDiagram id="runner-pool" />
 
 Each slot is a runner and its own Docker daemon, so two jobs never share a port, a workspace or a Postgres
-container. The workspace is wiped after each job, so a job can't pass on files an earlier one built. Only the
-`_tool` cache of downloaded tools is kept.
+container. The workspace is wiped after each job, so a job can't succeed only because an earlier one left
+files behind. The one thing kept is `_tool`, the cache of downloaded tools.
 
 ## When it fits
 

@@ -1,6 +1,6 @@
 ---
 title: Deploy to Cloudflare
-description: Release a public site, and an app with its API, as two Workers from one workflow that proves the new version is live.
+description: Deploy a public site and an app with its API as two Workers, from one workflow that checks what production serves.
 ---
 
 import { StackDeliveryDiagram } from "@/components/stack-diagrams";
@@ -101,11 +101,11 @@ Each check catches faults that the one before it can't see:
 | Types, lint, unit tests | Pull request | Mistakes inside one app |
 | `wrangler deploy --dry-run` for each Worker | Pull request | A bad configuration or a bundle that doesn't build |
 | Playwright against the built apps | Pull request | A build that succeeds but doesn't load, or a deep link that breaks on reload |
-| [Smoke script](#prove-it-is-live) | After each release | An old version still live, a wrong hostname, a lost API route, an API that lets anyone in |
+| [Smoke script](#prove-it-is-live) | After each release | An old version still live, a wrong hostname, a lost API route, an API that answers signed-out visitors |
 | Sign-in on production | After a release that touches it | Wrong callbacks, cookies, trusted origins and CORS |
 
 The real hostnames exist only in production, so mistakes with sign-in, cookies and domains may first show up
-there. What limits the damage is finding them within minutes and [rolling back](#prove-it-is-live). When that
+there. Check right after the release, so you can [roll back](#prove-it-is-live) within minutes. When that
 isn't enough, [add staging](#add-staging).
 
 To run the built Workers locally, use a port for each:
@@ -160,6 +160,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run verify
       - run: pnpm run build
+      - run: echo "$GITHUB_SHA" > apps/site/dist/release.txt
       - run: pnpm run test:built
       - name: Deploy
         env:
@@ -174,7 +175,8 @@ jobs:
 
 - The build and the deploy share a job, so what was tested is what ships. Only the deploy step sees the
   credentials.
-- The app and its API go live first, then the public site, so a page never calls an API that isn't there yet.
+- The app and its API go live first, then the public site, so a public page never calls an API that isn't
+  there yet.
 - Run migrations before the deploy step, and stop the release if one fails. Each must work with the version
   that is still live.
 - If Workers Builds is connected to a Worker,
@@ -193,11 +195,13 @@ set -euo pipefail
 site=$1 app=$2 commit=$3
 
 for _ in 1 2 3 4 5 6; do
-  live=$(curl -fsS -H 'Sec-Fetch-Mode: navigate' "$app/api/health" | jq -r .release 2>/dev/null || true)
-  [ "$live" = "$commit" ] && break
+  api=$(curl -fsS -H 'Sec-Fetch-Mode: navigate' "$app/api/health" | jq -r .release 2>/dev/null || true)
+  page=$(curl -fsS "$site/release.txt" || true)
+  [ "$api" = "$commit" ] && [ "$page" = "$commit" ] && break
   sleep 5
 done
-[ "$live" = "$commit" ] || { echo "API runs '$live', expected '$commit'"; exit 1; }
+[ "$api" = "$commit" ] || { echo "API runs '$api', expected '$commit'"; exit 1; }
+[ "$page" = "$commit" ] || { echo "Public site runs '$page', expected '$commit'"; exit 1; }
 
 curl -fsS "$site/" | grep '<h1' >/dev/null || { echo 'Public page has no heading'; exit 1; }
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$site/no-such-page")" = 404 ] || { echo 'Missing page is not a 404'; exit 1; }
@@ -207,15 +211,16 @@ curl -fsS "$app/" | grep 'id="root"' >/dev/null || { echo 'App page does not loa
 
 `/api/me` stands for any route of yours that needs a session.
 
-Comparing the commit matters: without it, the check passes against the previous version. The header makes the
-request look like a browser navigation, so the script also catches a missing `run_worker_first`, where
-`/api/health` returns the app's page with a 200.
+The script compares the commit on both Workers because the other checks would also pass on the previous
+version. The API returns it from `/api/health`, and the workflow writes it to the public site's `release.txt`.
+The header makes the request look like a browser navigation, so the script also catches a missing
+`run_worker_first`, where `/api/health` returns the app's page with a 200.
 
 The script can't sign in. After a release that touches sign-in, cookies or hostnames, sign in on production
 with a test account, reload, load some data and sign out. If the public site calls the API, load that page too.
 Playwright can run the same journey as the last step of the workflow.
 
-Two of the three products of ours that we checked run a script like this after each release.
+We checked three of our own products, and two of them run a script like this after each release.
 
 If a check fails, the new version is already live. Roll back the Worker that broke, then fix it in a new pull
 request:
