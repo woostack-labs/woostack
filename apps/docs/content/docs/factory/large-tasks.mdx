@@ -96,8 +96,8 @@ the layers or none:
 gh stack merge 303 --squash --yes
 ```
 
-This command reads a number as a stack first, then as a pull request. It doesn't accept a reviewed commit to pin
-to, so Gatekeeper compares each layer's head with its review just before running it.
+This command looks for a stack with that number first, then for a pull request. It can't be pinned to a
+reviewed commit, so Gatekeeper compares each layer's head with its review just before running it.
 
 **Before work moves on:** all three layers are on `main`, and the checks on `main` are green.
 

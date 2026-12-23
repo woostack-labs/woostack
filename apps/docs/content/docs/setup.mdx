@@ -27,16 +27,17 @@ To use another tool, check that it has everything the factory pages rely on:
 
 ## Before you start
 
-- Orca, up to date and signed in, on a computer that stays awake. Orca Cloud
-  holds events for up to a day while it sleeps. After longer, ask Sentinel and Steward what they missed.
+- Orca, up to date and signed in, on a computer that stays awake. Orca Cloud holds events for up to a day
+  while it sleeps. If it sleeps for longer, ask Sentinel and Steward what they missed.
 - A coding agent such as Claude Code or Codex, signed in on that computer. The bots use its plan.
 - `git` and `gh`, signed in to an account with admin access to the repository, which step 1 needs.
 - A public repository, or a private one on a paid GitHub plan.
   [GitHub's rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
   aren't available for private repositories on a free plan. Without them, skip step 1 and do every merge
-  yourself, because GitHub won't stop one with a failed check, an open thread or an outdated branch.
-  [Deploy credentials](/docs/infrastructure/cloudflare#create-the-account) then need another place too.
-- The [WooStack skills](/docs/skills), installed in the repository and merged.
+  yourself, because GitHub won't stop one with a failed check, an open thread or an outdated branch. You also
+  have to choose
+  [another place for the deploy credentials](/docs/infrastructure/cloudflare#create-the-account).
+- The [WooStack skills](/docs/skills), installed in the repository, with that change merged.
 - Checks that run on every pull request and every push to `main`. If the project has a UI, you also need a
   preview or a way to run the built app. [Repository structure](/docs/infrastructure/repository) covers the
   layout we use.
@@ -133,8 +134,8 @@ Gatekeeper's until the merge, unless it goes back to Engineer. If a role has no 
 ## When to ask the owner
 
 Decide what you own and say what you chose. Ask only when it is their taste or product direction, spends
-money, grants access, can't be undone, puts people's data or safety at stake, or needs their hands. Ask
-once, on an item set to Needs you, not only in a chat. Give a recommendation and what happens otherwise.
+money, grants access, can't be undone, puts people's data or safety at stake, or needs their hands. Ask once,
+on an item set to Needs you, not only in a chat. Say what you recommend and what happens if they don't answer.
 Meanwhile, continue with whatever doesn't depend on the answer.
 
 ## How much to build
@@ -187,8 +188,9 @@ Engineer starts a worker in its own worktree, waits for CI on an event, and hand
 commit to Reviewer. Reviewer posts a comment review and sends blocking findings back.
 
 **Merge it when** the pull request shows what was run, what the export looked like before and after, and what
-wasn't checked; the review names the current head, or the one before `main` was merged in; and you exported the
-file yourself. This time you are checking the factory as well as the change. Then follow it to production:
+wasn't checked; the review names the current head, or the one before `main` was merged in; and you exported
+the file yourself. This time you are checking the factory as well as the change. Then merge it and follow it
+to production:
 
 ```bash
 gh pr update-branch 231 -R acme/app   # if behind main; then wait for checks
@@ -197,8 +199,11 @@ gh run list -R acme/app --branch main --limit 3
 gh run watch <run id> -R acme/app --exit-status
 ```
 
-**Move on when** the export has 12 rows in production. Then tell Engineer it merged, so it closes its item and removes
-the worktree.
+`CHECKED_SHA` is the full SHA of the head you checked. If you updated the branch, use the new head, once its
+checks are green. The last command needs the ID of your release run, which the command before it lists.
+
+**Move on when** the export has 12 rows in production. Then tell Engineer it merged, so it closes its item and
+removes the worktree.
 
 ## 4. Add the bots around them
 
@@ -207,6 +212,9 @@ Sentinel watches what happens after the merge. Create **Steward**, **Gatekeeper*
 way, each with its [starter `SOUL.md`](/docs/roles/steward#starter-soulmd) and the GitHub connector. Send each
 command below to its bot's Home chat, so the bot knows what it is waiting for. Handoffs wake Reviewer and
 Gatekeeper, so those two need no command.
+
+In Sentinel's **Connectors**, also add Telegram or iMessage, so it can
+[reach your phone](/docs/factory/visibility#what-reaches-you) when a failure can't wait.
 
 Give Gatekeeper its first policy. If you make the merges yourself, add "I make every merge in acme/app. Give me your
 call and never merge there."
@@ -226,8 +234,8 @@ orca automations create --bot Engineer --name 'Merged pull requests' \
   --prompt 'Close the item for this pull request, remove its finished worker and worktree, and update anything stacked on it. If it is not yours, reply NO_REPLY.'
 ```
 
-Sentinel follows every merge until it is live, whoever made it. The other two rules catch failures that no merge
-started:
+Sentinel gets three rules. The first follows every merge until it is live, whoever made it. The other two
+catch failures that no merge started:
 
 ```bash
 orca automations create --bot Sentinel --name 'Merged: is it live?' \
@@ -244,16 +252,21 @@ orca automations create --bot Sentinel --name 'Red main' \
   --prompt 'If the failed commit is not on main, or one of your open items already follows the failed run, reply NO_REPLY. Otherwise handle the failure as your instructions say.'
 ```
 
-Its [wait has a deadline](/docs/factory/how-work-moves#events-instead-of-polling), so it also notices a deploy that
-never starts. That takes a few short runs for each merge. "Red main" also wakes for failed feature
-branches, because the event has no branch filter;
-[Cost and context](/docs/factory/cost#let-observer-look-for-the-rest) describes a cheaper check. Add Steward's
-[check for stuck work](/docs/factory/visibility#find-stuck-work) too, and run its precheck once by hand.
+The first rule costs a few short runs for each merge, because Sentinel
+[waits for the deploy with a deadline](/docs/factory/how-work-moves#events-instead-of-polling). That is how it
+notices a deploy that never starts.
+
+"Red main" also wakes for failed feature branches, because the event has no branch filter.
+[Cost and context](/docs/factory/cost#let-observer-look-for-the-rest) describes a cheaper check.
+
+Add Steward's [check for stuck work](/docs/factory/visibility#find-stuck-work) too, and run its precheck once
+by hand.
 
 The deploy event exists only if GitHub records your deployments, for example through an Actions job with
-`environment: production`. A failed deployment can end as `failure` or `error`, and each `contains` matches only
-one of them, so the command lists the event twice. The merge check works without this event. After the test
-below, compare the text with the real event in `orca automations runs --id <id> --json`.
+`environment: production`. A failed deployment can end as `failure` or `error`, and each `contains` matches
+only one of them, so the command lists the event twice. The first rule works without this event. Once you have
+tested a failed deploy, as described below, compare the text with the real event in
+`orca automations runs --id <id> --json`.
 
 Keep `--results-to chat`. Without it, an automation started by a GitHub event posts its result on the pull
 request.
@@ -267,12 +280,13 @@ with a deploy that fails on purpose, at a time when a failed deploy leaves the o
 
 Reuse the same bots, because a second set would split your decisions across twice as many places.
 
-1. Prepare it as in [Before you start](#before-you-start) and step 1, then run `orca repo add --path ~/code/site`.
+1. Prepare the project as in [Before you start](#before-you-start) and step 1, then run
+   `orca repo add --path ~/code/site`.
 2. In each bot's GitHub connector, add the Orca app to `acme/site`.
 3. Tell Steward the project, what it is for, and how it ranks against `acme/app`.
 4. Open a new chat with Engineer for `acme/site`, so the projects don't share a history. Find its ID with
-   `orca bot chats --bot Engineer`, and give it to the other four bots for their handoffs. A closed chat takes no
-   mail, so they look the ID up again when a handoff isn't confirmed.
+   `orca bot chats --bot Engineer`, and give it to the other four bots for their handoffs. Tell them to look
+   it up again if a handoff isn't confirmed, because a closed chat accepts none.
 5. Extend each automation. `--on` replaces the saved events, so name both repositories and repeat any filter.
    Everything you don't pass stays as it was. Check that the new project's deploys use the same environment name:
 

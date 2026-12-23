@@ -34,8 +34,8 @@ billing, limits and members stay separate.
 
    A private repository on GitHub Free
    [has no environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
-   With repository secrets instead, a workflow on any branch can read the token, bots' branches included. If that
-   isn't acceptable, use a paid plan or deploy by hand.
+   You can use repository secrets instead, but then a workflow on any branch can read the token, including the
+   branches your bots push. If that isn't acceptable, use a paid plan.
 
 ## Configure the Workers
 
@@ -228,15 +228,17 @@ Playwright can run the same journey as the last step of the workflow.
 
 We checked three of our own products, and two of them run a script like this after each release.
 
-If a check fails, the new version is already live. Roll back the Worker that broke, from your own signed-in computer:
+If a check fails, the new version is already live. Roll back the Worker that broke in Cloudflare's dashboard:
+under **Workers & Pages**, select the Worker, then **Deployments**, and choose **Rollback** from the menu beside the
+last good version. Or run this on a computer the bots don't use:
 
 ```bash
 pnpm exec wrangler rollback --config apps/api/wrangler.jsonc
 ```
 
 A [rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) restores code and
-configuration, not data or a migrated schema. `main` still has the bad change, so merge its revert or fix before
-anything else that deploys this Worker.
+configuration, not data or a migrated schema. `main` still has the bad change, so merge a revert or a fix
+before anything else that deploys this Worker.
 
 ## Add staging
 

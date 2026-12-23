@@ -147,9 +147,9 @@ Anthropic [found that](https://www.anthropic.com/engineering/harness-design-long
 evaluator using the running app caught missing and stubbed features. It was worth its cost only for work beyond what
 the model does reliably alone. So use it for new behavior and risky changes, not for a typo.
 
-An untuned evaluator also talked itself into approving real problems. So once a month, compare the checker's
-verdicts with what later broke. Tighten its instructions where it missed something, and drop a check that no longer
-catches anything.
+The same team saw an untuned evaluator talk itself into approving real problems. So once a month, compare the
+checker's verdicts with what later broke. Tighten its instructions where it missed something, and drop a check
+that no longer catches anything.
 
 **Our own bots don't do this yet.** Reviewer reads the change, and no separate bot runs the app on every
 pull request.
@@ -172,15 +172,15 @@ two fix attempts. Nothing limits rounds elsewhere.
 
 - **Confirm the outcome, not the deploy.** A green deploy shows only that the host accepted the upload. A
   [script after each release](/docs/infrastructure/cloudflare#prove-it-is-live) shows which version is live.
-  It can't sign in, so sign-in needs its own check after a release that touches it. Every merge
-  wakes Sentinel. If people will notice the change, it repeats the issue's done condition in production. **Our own
-  Sentinel wakes by itself only on failures, and does this when someone asks.**
+  It can't sign in, so sign-in needs its own check after a release that touches it. Every merge wakes
+  Sentinel, and if people will notice the change, it repeats the issue's done condition in production. **Our
+  own Sentinel wakes by itself only on failures, and confirms an outcome only when someone asks.**
 - **Watch for longer than the deploy takes.** Compare errors and the key numbers with the hour before.
-- **Make undo faster than diagnosis.** Have the rollback command ready, keep migrations compatible with the
+- **Make undo faster than diagnosis.** Know how to roll back before you need it, keep migrations compatible with the
   previous version, and put risky behavior behind a flag. When customers are affected, roll back first and
   find the cause afterwards.
-- **Hold merges after a rollback.** `main` still has the bad change, so the next deploy would bring it back. Merge its
-  revert or fix before anything else that deploys the same app.
+- **Hold merges after a rollback.** `main` still has the bad change, so the next deploy would bring it back.
+  Merge a revert or a fix before anything else that deploys the same app.
 
 Roblox
 [compares live health with a baseline and rolls back automatically](https://about.roblox.com/newsroom/2026/12/how-roblox-uses-ai-to-review-30000-code-changes-a-week)

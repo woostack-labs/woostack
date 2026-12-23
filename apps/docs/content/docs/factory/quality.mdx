@@ -17,10 +17,10 @@ which changes merge without you, which wait, and what makes you change your mind
 - Judge the approach before the lines. If the approach is wrong, comments on lines are wasted.
 - A finding names what goes wrong and what triggers it. Style, guesses and extra hardening aren't findings.
 
-If the head moves only because `main` was merged in cleanly, the review and your yes hold and the checks run again. If the
-change itself moved, or a conflict was resolved by hand, it needs a new review. That is why notes that don't
-block wait for a later pull request. **Our own Reviewer** lets a fix for its own note through without a second
-look.
+If the head moves only because `main` was merged in cleanly, the review and your yes still hold, and the
+checks run again. If the change itself moved, or a conflict was resolved by hand, it needs a new review. That
+is why notes that don't block wait for a later pull request. **Our own Reviewer** lets a fix for its own note
+through without a second look.
 
 Tie the merge to the exact commit you checked, so that a late push makes GitHub refuse it. That is the reviewed
 head, or the newer one after you confirmed that only `main` was merged in:
@@ -71,10 +71,12 @@ the last only when your held-back checks catch nearly everything a person would.
 ## An AI reviewer alone won't clear the queue
 
 At one company of 802 developers, AI use raised the number of merged pull requests, and
-[the load on each reviewer doubled](https://arxiv.org/abs/2607.01904), despite automated review. If a person
-still approves everything, that person is still the limit. So keep pull requests small. In 1,210 merged agent bug
-fixes, higher issue counts [came mainly from larger changes](https://arxiv.org/abs/2601.20109). Aim for one idea
-that can be reverted by itself.
+[the load on each reviewer doubled](https://arxiv.org/abs/2607.01904) even with automated review. If a person
+still approves everything, that person is still the limit.
+
+Smaller pull requests help. In 1,210 merged agent bug fixes, higher issue counts
+[came mainly from larger changes](https://arxiv.org/abs/2601.20109). Aim for one idea that can be reverted by
+itself.
 
 ## Rules a pull request can't change
 

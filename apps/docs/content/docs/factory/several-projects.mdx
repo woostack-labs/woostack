@@ -74,9 +74,8 @@ from the bottom up.
 | You | More questions wait for you each day | Record standing decisions, widen a [trust stage](/docs/factory/quality#trust-stages) |
 
 Limit work in progress to what you can verify: when ready pull requests are waiting, finish one before
-starting another. Measure progress by changes that are live, not by how many workers are busy.
-
-**Our own bots set no limit on work in progress yet.**
+starting another. Measure progress by changes that are live, not by how many workers are busy. **Our own bots
+set no limit on work in progress yet.**
 
 ## Test changes together before they land
 
@@ -113,11 +112,11 @@ order comes from our experience, not from a study.
 A change to `acme/api` merged last night, and its deploy failed. `acme/site` has a reviewed typo fix. `acme/app` has
 a stack of three with a finding on the bottom layer.
 
-1. **`acme/api` goes first.** The merge woke Sentinel, which followed the deploy, found the cause and handed Engineer
-   an issue. The old version kept running, so nobody messaged you at night.
+1. **`acme/api` goes first.** The merge woke Sentinel, which followed the deploy, found out why it failed and
+   handed Engineer an issue. The old version kept running, so nobody messaged you at night.
 2. **`acme/site` is nearly done.** Gatekeeper merges the typo fix under its low-risk grant. That merge wakes Sentinel
-   too, which sees it go live and stays quiet.
-3. **`acme/app` comes last today, although it ranks first.** Engineer has the bottom layer fixed before anyone
-   touches the ones above.
+   too, which sees it go live and tells Steward, not you.
+3. **`acme/app` comes last today.** It ranks first, but production problems and nearly finished work go before
+   it. Engineer has the bottom layer fixed before anyone touches the ones above.
 
-You see one item: Gatekeeper asks whether to merge the `acme/api` fix, once it is reviewed.
+You see one item. Once the `acme/api` fix is reviewed, Gatekeeper asks whether to merge it.

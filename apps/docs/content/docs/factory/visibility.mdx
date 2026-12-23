@@ -56,13 +56,14 @@ looks like.
 If you want to hear when one change is live, say so in the request. Sentinel then confirms it in
 production and tells you once.
 
-"At once" means a message to your phone as well as an item, because you may not open the list until tomorrow.
+Anything in the first column goes to your phone as well as onto an item, because you may not open the list
+until tomorrow.
 
 <Callout title="Orca steps">
 
-**Needs you** is on each bot's Home. [Orca's docs](https://orca.dev/docs/notifications) promise no alert for
-it: a finished chat turn only marks its tab unread. Connect Telegram
-or iMessage to Sentinel, so it can also send `orca bot post --to owner --text '<what broke, and the item>'`. **Our own
+**Needs you** is on each bot's Home. [Orca's docs](https://orca.dev/docs/notifications) promise no alert when
+something lands there, and a finished chat turn only marks its tab unread. Once
+[setup](/docs/setup#4-add-the-bots-around-them) has connected Telegram or iMessage, Sentinel can also send `orca bot post --to owner --text '<what broke, and the item>'`. **Our own
 Sentinel reports in its chat instead.**
 
 </Callout>
@@ -71,8 +72,8 @@ Sentinel reports in its chat instead.**
 
 Work gets stuck when everyone is waiting for someone else. That shows no error, so something has to look for
 it. Give Steward a schedule with a precheck: a plain command that decides whether a run is worth paying for,
-without calling a model. For example: has any open pull request or work item been quiet for a day? The items matter
-because a worker can stop before it opens a pull request.
+without calling a model. For example: has any open pull request or work item been quiet for a day? Check the
+items too, because a worker can stop before it opens a pull request.
 
 For each stuck item, Steward asks four questions in order:
 
@@ -95,14 +96,17 @@ for bot in Steward Engineer Sentinel; do
 done
 ```
 
+Then have Steward run it twice a day:
+
 ```bash
 orca automations create --bot Steward --name 'Stuck work' --trigger '20 9,15 * * *' \
   --precheck 'bash ~/.orca/bots/steward/quiet.sh | grep -q true' \
   --prompt 'Find open pull requests, and open items of yours, Engineer and Sentinel, with no change for a day. For each, find who owns the next step and send that bot one handoff with what is missing. Skip any that wait on the owner or on an event that can still come. If none are left, reply NO_REPLY.'
 ```
 
-The precheck's exit code 0 starts the run, and anything else skips it. This one still runs while old work waits for
-you, which is why it is twice a day and not every hour. A mistyped name also skips every run, so run the script
-once by hand and check that it prints `true` or `false` four times.
+The precheck's exit code 0 starts the run, and anything else skips it. This one still runs while old work
+waits for you, which is why it is twice a day and not every hour. A mistyped name also skips every run, so run
+the script once by hand. It should print `true` or `false` four times: once for pull requests, then once for
+each bot.
 
 </Callout>
