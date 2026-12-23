@@ -139,7 +139,8 @@
   align-items: center;
 }
 .install > div {
-  min-width: 0;
+  flex-shrink: 0;
+  max-width: 100%;
 }
 .installLabel {
   font: 400 12px / 1.4 var(--font-code);
