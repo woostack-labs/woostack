@@ -32,6 +32,11 @@ billing, limits and members stay separate.
 4. In GitHub, create a `production` environment that only `main` can use. Store `CLOUDFLARE_API_TOKEN` as a
    secret and `CLOUDFLARE_ACCOUNT_ID` as a variable there. Pull request jobs then can't read either.
 
+   A private repository on GitHub Free
+   [has no environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
+   With repository secrets instead, a workflow on any branch can read the token, bots' branches included. If that
+   isn't acceptable, use a paid plan or deploy by hand.
+
 ## Configure the Workers
 
 The public site serves static files. In Astro, set `site` to the public origin,
@@ -83,7 +88,8 @@ export default app;
 
 - **`run_worker_first`** sends every `/api/*` request to the API. Without it, `fetch` calls still work, but a
   browser that navigates to an API address, such as a sign-in callback, gets the app's page instead.
-- **Unknown paths:** [single-page application mode](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/)
+- **Unknown paths:**
+  [single-page application mode](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/)
   returns the app for any other path without a file, with status 200. That includes a missing script or
   `robots.txt`, so ship a real `robots.txt` and never treat a 200 from this host as proof that a file exists.
 - **Secrets:** set them per Worker with `wrangler secret put`. Nothing secret goes in
@@ -222,15 +228,15 @@ Playwright can run the same journey as the last step of the workflow.
 
 We checked three of our own products, and two of them run a script like this after each release.
 
-If a check fails, the new version is already live. Roll back the Worker that broke, then fix it in a new pull
-request:
+If a check fails, the new version is already live. Roll back the Worker that broke, from your own signed-in computer:
 
 ```bash
 pnpm exec wrangler rollback --config apps/api/wrangler.jsonc
 ```
 
 A [rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) restores code and
-configuration, not data or a migrated schema.
+configuration, not data or a migrated schema. `main` still has the bad change, so merge its revert or fix before
+anything else that deploys this Worker.
 
 ## Add staging
 

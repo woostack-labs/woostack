@@ -35,7 +35,8 @@ orca orchestration send --to bot:Engineer --type handoff --chat new \
   --subject 'acme/site: broken footer link' --body-file handoff.md
 ```
 
-`--chat new` starts the isolated job. Automations start a new conversation unless you add `--runs-in chat`. The
+`--chat new` starts the isolated job. Standing automations start a new conversation unless you add
+`--runs-in chat`; one-time waits continue in the chat that made them. The
 [compaction settings](/docs/tooling#compaction-for-bots) keep long chats well below the model's limit.
 
 </Callout>
@@ -57,16 +58,8 @@ If the event has no filter for what you need, tell the bot what to ignore and to
 
 <Callout title="Orca steps">
 
-```bash
-# Every deploy, in every environment
---on 'github.deploy_finished in=acme/app'
-
-# Only failed production deploys
---on 'github.deploy_finished in=acme/app contains="production: failure"' \
---on 'github.deploy_finished in=acme/app contains="production: error"'
-```
-
-`github.ci_failed` has no branch filter, so its prompt has to drop other branches and end with `NO_REPLY`.
+[Setup](/docs/setup#4-add-the-bots-around-them) filters deploys with `contains`. `github.ci_failed` has no branch
+filter, so its prompt has to drop other branches and end with `NO_REPLY`.
 
 </Callout>
 
@@ -81,8 +74,7 @@ instructions, so keep the ones they couldn't guess: unusual commands, limits and
 - `MEMORY.md`: one dated fact per line. Longer notes go in `memory/<topic>.md`, read when needed.
 - `team.md`: who owns what, once, for all bots.
 
-When bots keep breaking a rule, turn it into code, such as a lint rule. OpenAI's team
-[does the same](https://openai.com/index/harness-engineering/).
+When bots keep breaking a rule, turn it into code, such as a lint rule.
 
 ## Match the model to the job
 

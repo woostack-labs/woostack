@@ -56,14 +56,23 @@ looks like.
 If you want to hear when one change is live, say so in the request. Sentinel then confirms it in
 production and tells you once.
 
-A daily report is worth reading only if it says what changed, what is stuck and what needs you. If it just
-lists activity, drop it and fix the items.
+"At once" means a message to your phone as well as an item, because you may not open the list until tomorrow.
+
+<Callout title="Orca steps">
+
+**Needs you** is on each bot's Home. [Orca's docs](https://orca.dev/docs/notifications) promise no alert for
+it: a finished chat turn only marks its tab unread. Connect Telegram
+or iMessage to Sentinel, so it can also send `orca bot post --to owner --text '<what broke, and the item>'`. **Our own
+Sentinel reports in its chat instead.**
+
+</Callout>
 
 ## Find stuck work
 
 Work gets stuck when everyone is waiting for someone else. That shows no error, so something has to look for
 it. Give Steward a schedule with a precheck: a plain command that decides whether a run is worth paying for,
-without calling a model. For example: has any open pull request been quiet for a day?
+without calling a model. For example: has any open pull request or work item been quiet for a day? The items matter
+because a worker can stop before it opens a pull request.
 
 For each stuck item, Steward asks four questions in order:
 
@@ -75,22 +84,25 @@ For each stuck item, Steward asks four questions in order:
 
 <Callout title="Orca steps">
 
+Save the check as `~/.orca/bots/steward/quiet.sh`. It needs `jq`:
+
 ```bash
-orca automations create --bot Steward --name 'Stuck pull requests' --trigger '20 9,15 * * *' \
-  --precheck "gh search prs --owner acme --state open --limit 100 --json updatedAt --jq 'any(.[]; now - (.updatedAt | fromdate) > 86400)' | grep -q true" \
-  --prompt 'Find open pull requests with no change for a day. For each, find who owns the next step and send that bot one handoff with what is missing. Skip any that wait on the owner or on a named event. If none are left, reply NO_REPLY.'
+gh search prs --owner acme --state open --limit 100 --json updatedAt \
+  --jq 'any(.[]; now - (.updatedAt | fromdate) > 86400)'
+for bot in Steward Engineer Sentinel; do
+  orca bot item list --bot "$bot" --status in-progress,waiting --limit 100 --json |
+    jq 'any(.result.items[]; now - .updatedAt / 1000 > 86400)'
+done
 ```
 
-The precheck's exit code 0 starts the run, and anything else skips it. This one still runs while an old pull
-request waits for you, which is why it is twice a day and not every hour.
+```bash
+orca automations create --bot Steward --name 'Stuck work' --trigger '20 9,15 * * *' \
+  --precheck 'bash ~/.orca/bots/steward/quiet.sh | grep -q true' \
+  --prompt 'Find open pull requests, and open items of yours, Engineer and Sentinel, with no change for a day. For each, find who owns the next step and send that bot one handoff with what is missing. Skip any that wait on the owner or on an event that can still come. If none are left, reply NO_REPLY.'
+```
 
-A mistyped owner also skips every run, without a warning. So run the command once by hand, without
-`| grep -q true`, and check that it prints `true` or `false`.
+The precheck's exit code 0 starts the run, and anything else skips it. This one still runs while old work waits for
+you, which is why it is twice a day and not every hour. A mistyped name also skips every run, so run the script
+once by hand and check that it prints `true` or `false` four times.
 
 </Callout>
-
-## Ask when you need more
-
-Items hold the state. For the reasons, ask a bot. Ask Steward "What is between acme/app and the launch on the
-15th?" or Gatekeeper "What did you merge yesterday, and why was each one low risk?" The answer should link to
-evidence. If it comes from memory alone, ask for the link.

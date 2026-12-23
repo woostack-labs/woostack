@@ -48,21 +48,16 @@ Each check catches a different kind of mistake. If you leave one out, you find i
 | Running the app | Broken flows, stubbed features, layout | Load, unusual data |
 | Production signals | What real use breaks | What nobody measures or reports |
 
-Run the cheap checks in the worktree before the pull request opens, and all of them in CI. Stripe
-[runs lint and git steps as ordinary code](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2)
-between the agent's steps instead of asking the model to remember them. Do the same with any step that has one
-right way to run, because a script is cheaper than a model and never skips it.
-
-When the same review comment comes up twice, turn it into a lint rule or a test.
+Run the cheap checks in the worktree before the pull request opens, and all of them in CI. Script any step that has
+one right way to run, so no model has to remember it.
 
 ## "Nothing failed" is not "everything ran"
 
-The phrase is
-[Kiro's](https://kiro.dev/blog/software-factory-stability/). A pull request with no red checks may have checks
-that never started. On GitHub, a job skipped by a
-condition [reports success](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks),
-and a job skipped because an earlier one failed may not block the merge. Require a single job that
-insists on every result:
+The phrase is [Kiro's](https://kiro.dev/blog/software-factory-stability/). A pull request with no red checks may
+have checks that never started. On GitHub, a job skipped by a condition
+[reports success](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks),
+and a job skipped because an earlier one failed may not block the merge. Require a single job that insists on
+every result:
 
 ```yaml
   verify:
@@ -114,17 +109,16 @@ ask why.
 | Running app | The done condition and held-back checks, tried in a preview | A separate checker | Instruction |
 | Review | The change does what was asked, and tests still mean something | Reviewer | Instruction |
 | Merge | Review and checks hold at the same head | Gatekeeper | Checks automatic, the rest instruction |
-| Production | The deploy succeeded and the outcome is visible | Sentinel | Deploy alert automatic, the rest instruction |
+| Production | The deploy succeeded and the outcome is visible | Sentinel | Merge alert automatic, the rest instruction |
 
 Only the automatic parts hold when a model gets it wrong, so automate more of this table whenever you can.
 
 ## Keep some checks from the writer
 
 Passing tests is weak proof when the writer could see them. On [SpecBench](https://arxiv.org/abs/2605.21384),
-frontier agents passed nearly all the visible tests but did worse on hidden ones, and the gap grew by 28
-percentage points for every tenfold increase in code size. Tests that agents write also miss a lot: suites
-written from a specification [scored below 60% on mutation testing](https://arxiv.org/abs/2610.13065), meaning
-they missed many deliberately planted bugs.
+frontier agents passed nearly all the visible tests but did worse on hidden ones, and the gap grew with the size of
+the code. Tests that agents write also miss many
+[deliberately planted bugs](https://arxiv.org/abs/2610.13065).
 
 - **Hold back one or two acceptance checks.** Steward writes them with the issue and marks them for the
   checker. Engineer passes them on without showing the worker. When the change is accepted, add them to the test suite.
@@ -150,12 +144,8 @@ Report each as pass or fail with what you did and saw. Don't read the pull reque
 ```
 
 Anthropic [found that](https://www.anthropic.com/engineering/harness-design-long-running-apps) a separate
-evaluator using the running app caught missing and stubbed features. It also found that an untuned one
-talked itself into approving real problems, and that it was worth its cost only for work beyond what the
-model does reliably alone. So use it for new behavior and risky changes, not for a typo.
-
-Once a month, compare the checker's verdicts with what later broke. Tighten the instructions where it missed
-something, and drop a check that hasn't caught anything.
+evaluator using the running app caught missing and stubbed features. It was worth its cost only for work beyond what
+the model does reliably alone. So use it for new behavior and risky changes, not for a typo.
 
 **Our own bots don't do this yet.** Reviewer reads the change, and no separate bot runs the app on every
 pull request.
@@ -164,13 +154,12 @@ pull request.
 
 A loop that keeps fixing and rechecking adds code without making it better. Stripe allows
 [at most two CI rounds](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2)
-before a person looks. Kiro's team describes a
-[ten-line fix that has become a small subsystem](https://kiro.dev/blog/software-factory-stability/) after five
-rounds, so their loop looks back at its own history and reconsiders.
+before a person looks.
 
-After two failed rounds, Engineer rereads the issue and picks one: a simpler approach, a smaller scope,
-or a question to Steward. Write the count into the instructions of each
-[wait](/docs/factory/how-work-moves#events-instead-of-polling), because a model that starts fresh doesn't know it is on round five.
+After two failed rounds, Engineer rereads the issue and picks one: a simpler approach, a smaller scope, or a
+question to Steward. Write the count into the instructions of each
+[wait](/docs/factory/how-work-moves#events-instead-of-polling), because a model that starts fresh doesn't know it
+is on round five.
 
 **Our own bots have this limit in one place only:** the tool's instructions for watching a pull request stop after
 two fix attempts. Nothing limits rounds elsewhere.
@@ -179,23 +168,22 @@ two fix attempts. Nothing limits rounds elsewhere.
 
 - **Confirm the outcome, not the deploy.** A green deploy shows only that the host accepted the upload. A
   [script after each release](/docs/infrastructure/cloudflare#prove-it-is-live) shows which version is live.
-  It can't sign in, so sign-in needs its own check after a release that touches it. Gatekeeper hands Sentinel
-  the done condition with each merge that people will notice, and Sentinel repeats it in production. **Our own
-  Sentinel does this only when someone asks.**
+  It can't sign in, so sign-in needs its own check after a release that touches it. Every merge
+  wakes Sentinel. If people will notice the change, it repeats the issue's done condition in production. **Our own
+  Sentinel wakes by itself only on failures, and does this when someone asks.**
 - **Watch for longer than the deploy takes.** Compare errors and the key numbers with the hour before.
 - **Make undo faster than diagnosis.** Have the rollback command ready, keep migrations compatible with the
   previous version, and put risky behavior behind a flag. When customers are affected, roll back first and
   find the cause afterwards.
+- **Hold merges after a rollback.** `main` still has the bad change, so the next deploy would bring it back. Merge its
+  revert or fix before anything else that deploys the same app.
 
-Roblox [compares live health with a baseline and rolls back automatically](https://about.roblox.com/newsroom/2026/12/how-roblox-uses-ai-to-review-30000-code-changes-a-week)
-when something looks wrong. **Our own Sentinel doesn't**: it needs the owner's yes to roll back, which is
-safer against a wrong diagnosis and slower in a real outage.
+Roblox
+[compares live health with a baseline and rolls back automatically](https://about.roblox.com/newsroom/2026/12/how-roblox-uses-ai-to-review-30000-code-changes-a-week)
+when something looks wrong. **Our own Sentinel doesn't**: it needs the owner's yes.
 
 ## Turn escapes into checks
 
 When a bug gets through, ask which stage could have caught it. If it could return, add the cheapest check that
 would have caught it. Prefer a test to an instruction, and an instruction to a new stage. If it can't return,
 fix it and move on, because every check you add runs on every later change.
-
-In the example, the refunds-only account joins the test data, so every later export change is checked against
-it.

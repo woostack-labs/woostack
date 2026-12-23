@@ -70,9 +70,9 @@ A layer that moved only because the one below it changed needs green checks, not
 ## 5. Check the whole
 
 Four green pull requests don't prove that a teammate can join. Before the first merge, a separate checker uses a
-preview of #303 and #304 combined on a throwaway branch and tries the outcome from the parent issue: invite, receive, accept, see
-the seat. It also tries what no single pull request owns, such as an invitation sent before an administrator
-was removed.
+preview of #303 and #304 combined on a throwaway branch and tries the outcome from the parent issue: invite,
+receive, accept, see the seat. It also tries what no single pull request owns, such as an invitation sent before
+an administrator was removed.
 
 **Before work moves on:** the complete flow works once, on the reviewed heads.
 
@@ -96,8 +96,8 @@ the layers or none:
 gh stack merge 303 --squash --yes
 ```
 
-This command doesn't accept a reviewed commit to pin to, so Gatekeeper compares each layer's head with its
-review just before running it.
+This command reads a number as a stack first, then as a pull request. It doesn't accept a reviewed commit to pin
+to, so Gatekeeper compares each layer's head with its review just before running it.
 
 **Before work moves on:** all three layers are on `main`, and the checks on `main` are green.
 

@@ -76,10 +76,7 @@ from the bottom up.
 Limit work in progress to what you can verify: when ready pull requests are waiting, finish one before
 starting another. Measure progress by changes that are live, not by how many workers are busy.
 
-There is no right number of workers. In [a study of 24 people](https://arxiv.org/abs/2612.16094)
-supervising coding agents, most scored highest with more sessions than they believed they could sustain
-without losing quality, and those self-reported limits ran from one to more than ten. It measured
-short sessions, so find your own limit. **Our own bots set no limit on work in progress yet.**
+**Our own bots set no limit on work in progress yet.**
 
 ## Test changes together before they land
 
@@ -90,11 +87,11 @@ cheap:
 
 - **Require branches to be up to date**, as the [setup ruleset](/docs/setup#1-lock-the-default-branch)
   does. This is simple, and enough for a few merges a day.
-- **Use a [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)**
-  when updating branches by hand becomes the bottleneck. It tests each change with the ones ahead of it.
-  Your workflow must also run on `merge_group`, or nothing merges.
-- **Tell the other worker** when a change alters something shared. In the same benchmark, a message
-  describing the completed change recovered 82% of the runs.
+- **Use a
+  [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)**
+  when updating branches by hand becomes the bottleneck. It tests each change with the ones ahead of it. Your
+  workflow must also run on `merge_group`, or nothing merges.
+- **Tell the other worker** when a change alters something shared.
 
 **Our own bots' instructions don't require a combined test**; they check each pull request at its own head.
 
@@ -110,12 +107,3 @@ Decide the order once, so nobody has to negotiate it:
 Finishing comes before priority because a ready pull request goes stale and blocks what is stacked on
 it. If two urgent projects need the same person or runner, Steward asks you once which one waits. This
 order comes from our experience, not from a study.
-
-## A morning with three projects
-
-`acme/app` has a stack of three with a finding on the bottom layer. `acme/api` had a failed deploy overnight and
-has one pull request waiting for your yes. `acme/site` has a green typo fix.
-
-Sentinel has already filed the deploy failure, and it goes first. Engineer fixes the bottom layer of the stack
-before touching the ones above. Gatekeeper merges the typo fix under its low-risk grant. You see one item: the
-question from `acme/api`, which now says that the last deploy failed.
