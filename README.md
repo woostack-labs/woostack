@@ -1,13 +1,17 @@
 # WooStack
 
-WooStack has three parts. Use any of them without the others.
+Recommendations for building software with AI agents, led by the software factory: a team of persistent
+bots that takes work from request to monitored deploy, on several projects at once. It is written for
+senior engineers and describes how our own team works.
 
-- **[Tech stack](apps/docs/content/docs/recommended-stack.mdx):** recommended technologies and how they
-  fit together.
-- **[Skills](apps/docs/content/docs/skills.mdx):** teach your coding assistant to plan, build and check
-  work.
-- **[Agent teams](apps/docs/content/docs/agent-teams/index.mdx):** roles and starter templates for a team
-  of [Orca bots](https://orca.dev/docs/bots) that takes work from request to monitored deploy.
+**[Set up the factory](apps/docs/content/docs/setup.mdx)**, or start with the
+[overview](apps/docs/content/docs/index.mdx).
+
+| Part | What it gives you |
+| --- | --- |
+| [Factory](apps/docs/content/docs/index.mdx) | How work moves between bots, how to verify a change nobody read line by line, and a starter `SOUL.md` for each role. It runs on [Orca bots](https://orca.dev/docs/bots). |
+| [Skills](apps/docs/content/docs/skills.mdx) | Instructions for a coding assistant to plan, build and check work. The bots use them, and so can you without any bots. |
+| [Stack](apps/docs/content/docs/recommended-stack.mdx) | The technologies and infrastructure we build on. |
 
 ## Install the skills
 

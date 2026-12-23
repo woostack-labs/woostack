@@ -1,0 +1,80 @@
+---
+title: Know what is going on
+description: Read the state of every project from one list, answer only what needs you, and find work that has stopped moving.
+---
+
+import { ItemStates } from "@/components/factory-diagrams";
+
+You shouldn't have to read chats to know where work stands. Every piece of work gets an item with a
+done condition and a state, and the state tells you whether to look. Steward's item stays open until the
+outcome is real. Engineer's and Gatekeeper's cover only their part and close when they pass it on.
+
+<ItemStates id="item-states" />
+
+```bash
+orca bot item add --title 'CSV export includes refunds (acme/app)' \
+  --done-means 'The demo account exports 12 rows in production'
+```
+
+Write the done condition as the outcome, not the last step a bot takes. "Pull request opened" closes an
+item while the customer still has the bug.
+
+| Say | Only when |
+| --- | --- |
+| Ready | Checks are green and the evidence is on the pull request |
+| Reviewed | The verdict covers the current head |
+| Merged | The commit is on `main` |
+| Deployed | The production deploy containing that commit succeeded |
+| Live | Someone saw it work in production |
+
+## One place for decisions
+
+Everything a bot needs from you waits under **Needs you**, on every project, with a recommendation. Go
+through it once or twice a day. If a bot asks in a chat, tell it to use an item. If you can't answer
+from the item alone, the question isn't finished: send it back.
+
+[How work moves](/docs/factory/how-work-moves#decisions-that-need-you) shows what a complete question
+looks like.
+
+## What reaches you
+
+| Reaches you at once | Waits in Needs you | Stays quiet |
+| --- | --- | --- |
+| Customers affected by a failure | A choice of scope, taste or design | A successful merge or deploy |
+| A failure whose recovery needs your access | A high-risk merge | A red check that a worker is fixing |
+| Possible data loss or exposure | A cost or a new permission | A flaky run that passed when repeated |
+
+If you want to hear when one change is live, say so in the request. Sentinel then confirms it in
+production and tells you once.
+
+A daily report earns its place only if it says what changed, what is stuck and what needs you. If it
+lists activity, stop reading it and fix the items.
+
+## Find stuck work
+
+Work gets stuck when everyone waits for someone else. A stuck item shows no error, so something has to
+look for it. Give Steward a schedule with a precheck, a plain command that decides whether a run is
+worth paying for:
+
+```bash
+orca automations create --bot Steward --name 'Stuck pull requests' --trigger '20 9,15 * * *' \
+  --precheck "gh search prs --owner acme --state open --limit 100 --json updatedAt --jq 'any(.[]; now - (.updatedAt | fromdate) > 86400)' | grep -q true" \
+  --prompt 'Find open pull requests with no change for a day. For each, find who owns the next step and send that bot one handoff with what is missing. Skip any that wait on the owner or on a named event. If none are left, reply NO_REPLY.'
+```
+
+Exit code 0 starts the run. Anything else skips it without calling a model. This one still runs while an old pull
+request waits for you, which is why it runs twice a day and not every hour.
+
+For each stuck item, Steward asks four questions in order:
+
+1. Is it waiting for you? Then the question belongs in **Needs you**, not in a reminder.
+2. Is it waiting for an event? Check that the automation exists and that the event hasn't already passed.
+3. Was it handed on? A handoff without a message ID never happened, so the sender still owns it.
+4. Is a worker still making progress? Read its last output. If it is repeating itself, stop it and
+   rethink the approach.
+
+## Ask when you need more
+
+Items hold the state, and the bots hold the reasons. Ask Steward "What is between acme/app and the launch
+on the 15th?" or Gatekeeper "What did you merge yesterday, and why was each one low risk?" The answer
+should link to evidence. If it comes from memory alone, ask for the link.

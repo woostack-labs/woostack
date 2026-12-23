@@ -1,0 +1,114 @@
+---
+title: Several projects at once
+description: Keep projects apart, find the real limit on throughput, and decide what waits when projects compete.
+---
+
+import { SharedLimits } from "@/components/factory-diagrams";
+
+Starting more workers is easy. Finishing more work is not, because every project shares the same
+runners, the same review and the same person. Keep the projects apart, then manage what they share.
+
+<SharedLimits id="shared-limits" />
+
+## One roster with a clear order
+
+Steward keeps one roster, and its order settles most conflicts before they reach you:
+
+```md
+| Rank | Project | Now | Risk |
+| --- | --- | --- | --- |
+| 1 | acme/app | Team invitations, launch on the 15th | Customer data |
+| 2 | acme/api | Rate limits | Breaking changes hurt partners |
+| 3 | acme/site | Small fixes only | Low |
+```
+
+Change the order by telling Steward. Then no bot has to guess from the tone of a message what matters.
+
+## Keep projects apart
+
+- **A chat for each project.** Engineer reads only that project's history, and a reset of one leaves the
+  others alone.
+- **Handoffs that name the chat.** Steward keeps each project's chat ID in the roster.
+- **A worktree for each worker.** Two writers never share a checkout.
+- **Separate ports, databases and test accounts.** Worktrees separate files, nothing else. Two workers
+  on one development database produce failures that belong to neither change.
+
+```bash
+orca orchestration worker-start --worktree new-child --repo name:app --agent claude \
+  --name csv-export-refunds --task-title 'CSV export includes refunds' --spec-file task.md
+```
+
+`task.md` holds the goal, the decisions that matter and how anyone will know it works. It isn't a list
+of steps.
+
+## Run beside or stack
+
+Run changes side by side when they don't need each other. Stack them when one can't work without the
+one below, and keep the stack short: every fix near the bottom moves everything above it.
+
+This needs GitHub's extension: `gh extension install github/gh-stack`.
+
+```bash
+gh stack init invites-table invites-api invites-screens   # bottom to top
+gh stack submit --open                                    # pull requests, ready for review
+gh stack sync                                             # after a lower layer changes
+```
+
+GitHub applies the rules of the stack's base branch to
+[every layer](https://docs.github.com/en/pull-requests/get-started/about-stacked-prs), and layers merge
+from the bottom up.
+
+## Find the limit before adding workers
+
+| Limit | How it shows | What helps |
+| --- | --- | --- |
+| CI | Jobs queue, or a small change waits behind a large one | Cheap checks first, fewer repeat runs, [more runners](/docs/infrastructure/ci-runners) |
+| Review | Ready pull requests wait for a verdict | Smaller changes, better evidence, fewer started at once |
+| You | **Needs you** grows from one day to the next | Record standing decisions, widen a [trust stage](/docs/factory/quality#trust-stages) |
+
+Limit work in progress to what you can verify. A practical rule: when ready pull requests are waiting,
+finish one before starting another. Count changes that are live, not workers that are busy.
+
+There is no right number of workers. In [a study of 24 people](https://arxiv.org/abs/2612.16094)
+supervising coding agents, most scored highest with more sessions than they believed they could sustain
+without losing quality, and those self-reported limits ran from one to more than ten. It measured
+short sessions, so find your own limit. **Our own bots set no limit on work in progress yet.**
+
+## Test changes together before they land
+
+Two green changes can break each other when they merge, for example when one renames a function the
+other has started to call. In [a benchmark of this failure](https://arxiv.org/abs/2609.25396), it was
+nearly certain in tasks built to provoke it and rare in real pairs of merged changes: 1 run in 834. So
+protect against it cheaply:
+
+- **Require branches to be up to date**, as the [setup ruleset](/docs/setup#1-lock-the-default-branch)
+  does. This is simple, and enough for a few merges a day.
+- **Use a [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)**
+  when updating branches by hand becomes the bottleneck. It tests each change with the ones ahead of it.
+  Your workflow must also run on `merge_group`, or nothing merges.
+- **Tell the other worker** when a change alters something shared. In the same benchmark, a message
+  describing the completed change recovered 82% of the runs.
+
+**Our own bots' instructions don't require a combined test**; they check each pull request at its own head.
+
+## When projects compete
+
+Decide the order once, so nobody has to negotiate it:
+
+1. A production problem on any project.
+2. Work that is nearly done: a merge, then a review, then a red check.
+3. The highest project on the roster.
+4. The oldest item.
+
+Finishing comes before priority because a ready pull request goes stale and blocks what is stacked on
+it. If two urgent projects need the same person or runner, Steward asks you once which one waits. This
+order comes from our experience, not from a study.
+
+## A morning with three projects
+
+`acme/app` has a stack of three with a finding on the bottom layer. `acme/api` has one pull request
+waiting for your yes. `acme/site` has a green typo fix, and overnight its deploy failed.
+
+Sentinel has already filed the deploy failure, and it goes first. Engineer fixes the bottom layer of
+the stack before touching the ones above. Gatekeeper merges the typo fix: a failed deploy holds only
+changes to the part that failed. You see one item: the question from `acme/api`.

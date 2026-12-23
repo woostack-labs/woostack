@@ -1,0 +1,104 @@
+---
+title: How work moves
+description: One owner at a time, explicit handoffs, decisions in one place, and events instead of polling.
+---
+
+import { PullRequestSequence } from "@/components/factory-diagrams";
+
+Work gets lost between owners, not inside a role. Four rules prevent most of it: one owner at a time, a
+handoff that can be checked, one place for decisions, and events instead of polling.
+
+<PullRequestSequence id="pull-request-sequence" />
+
+## Who owns a pull request
+
+| Stage | Owner | Leaves when | Goes to |
+| --- | --- | --- | --- |
+| Being built, or red | Engineer, through a worker | It is ready and its checks are green | Reviewer |
+| Ready | Reviewer | The verdict is posted for an exact head | Gatekeeper if nothing blocks, else Engineer |
+| Reviewed | Gatekeeper | It is merged and the merge is verified | Sentinel |
+| Conflicted, red or behind `main` after review | Engineer | It is ready again | Gatekeeper if `main` merged in cleanly, else Reviewer |
+| Merged | Sentinel | The outcome is confirmed in production | Engineer, with an issue, if it isn't |
+
+The owner acts, and the others don't track it, check it again or send updates about it. A bot that
+receives something that isn't its own passes it on with what it knows.
+
+## A handoff that can be checked
+
+A handoff carries what the receiver needs to start without reading the sender's chat. Here Engineer
+writes `handoff.md`:
+
+```md
+https://github.com/acme/app/pull/231, head d4e5f6a (full SHA in the pull request)
+Closes the CSV export issue. Done when the demo account exports 12 rows.
+Checks: all green at this head.
+Not checked: opening the file in Excel.
+First review.
+```
+
+```bash
+orca orchestration send --to bot:Reviewer --type handoff \
+  --subject 'Review acme/app#231: CSV export includes refunds' --body-file handoff.md
+```
+
+The handoff counts once Orca prints its message ID. Until then the sender still owns the work. Longer
+text goes in a file; short text goes in single quotes, because a shell runs backticks and `$(...)`
+inside double quotes.
+
+| Message type | Use it to | Wakes the receiver |
+| --- | --- | --- |
+| `handoff` | Pass on work the receiver now owns | Yes |
+| `question` | Get an answer while you keep the work | Yes |
+| `status` | Record where work stands, on its item | No |
+
+Never use `status` to make a bot act: between bots on one computer, Orca records it and wakes nobody.
+
+Handoffs land in the receiver's Home chat unless you name another place. Use `--chat <id>` for a
+project's chat, which `orca bot chats --bot Engineer` lists, and `--item <n>` for work that already has an item.
+
+## Decisions that need you
+
+A question in a chat gets buried. Bots put it on an item instead, with a recommendation:
+
+```bash
+orca bot item set 12 --status needs-you \
+  --comment 'acme/app#240 adds single sign-on. If it is wrong, people are locked out. Undo: revert, no data changes.' \
+  --ask 'Merge single sign-on now?' \
+  --option 'Merge now' --option 'Wait until Monday' --recommended 2
+```
+
+A good question says what happens if you don't answer, and is asked once. Everything that doesn't
+depend on it keeps moving. A go-ahead covers the ordinary steps to finish that job, but not a merge or a
+purchase that a bot's **Never** list keeps for you.
+
+If you answer the same kind of question twice, have Steward record it as a standing decision.
+
+## Events instead of polling
+
+A polling bot pays for every look and hides what it is waiting for. Let the event wake it.
+
+| Waiting for | Use |
+| --- | --- |
+| The next thing to happen on one pull request | `orca automations watch-pr` |
+| Something that recurs, such as every merge | `orca automations create --on '<event>'` |
+| One Actions run | `github.workflow_finished run=<link>` with `--once` and `--by` |
+| Something that produces no event | A schedule with a [precheck](/docs/factory/visibility#find-stuck-work) |
+
+```bash
+orca automations watch-pr acme/app#231 --bot Engineer --for 2h \
+  --prompt 'Read the pull request first. Checks finished green: hand the head to Reviewer. Failed or conflicted: send it to the worker, fix round 1 of 2, and watch again after the push. Merged or closed: stop. Anything else: answer it and watch again. At the deadline: say what is stuck.'
+```
+
+One watch covers finished checks, conflicts, reviews, comments, merge and close. It runs once, on the
+first of them or at the deadline, so save a new one after each push.
+
+Two traps:
+
+- `github.pr_opened from=me` also fires for pull requests your bots' workers open, because they use your
+  account. If Engineer already hands those to Reviewer, leave the rule out, or each gets two reviews.
+- Your own comments and reviews start nothing, and the bots act as you. Reviewer's findings therefore have to
+  travel as a handoff. What GitHub reports, such as checks, conflicts, merges and deploys, always counts.
+
+Pull requests from other people arrive without a handoff. Give Reviewer a `github.pr_opened in=acme/app` rule
+for them. Another app's pull requests, such as Dependabot's, don't start rules, so the check for stuck work
+picks those up.

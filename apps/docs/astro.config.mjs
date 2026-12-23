@@ -6,17 +6,25 @@ import { defineConfig } from "astro/config";
 import { getSiteOrigin } from "./lib/site-origin.mjs";
 
 const moved = {
-  "/docs/autonomous-agents": "/docs/agent-teams",
-  "/docs/guides/agent-teams": "/docs/agent-teams/setup",
-  "/docs/agent-teams/two-agent-team": "/docs/agent-teams/setup",
-  "/docs/agent-teams/chief-of-staff": "/docs/agent-teams/steward",
-  "/docs/agent-teams/cto": "/docs/agent-teams/steward",
-  "/docs/agent-teams/senior-engineer": "/docs/agent-teams/engineer",
-  "/docs/agent-teams/junior-engineer": "/docs/agent-teams/engineer",
-  "/docs/agent-teams/shared-wiki": "/docs/agent-teams#soulmd-and-memorymd",
-  "/docs/agent-teams/project-group-chats":
-    "/docs/agent-teams#handoffs-questions-and-status-updates",
-  "/docs/hermes": "/docs/agent-teams",
+  "/docs/agent-teams": "/docs",
+  "/docs/agent-teams/setup": "/docs/setup",
+  "/docs/agent-teams/deliver-large-tasks": "/docs/factory/large-tasks",
+  "/docs/agent-teams/steward": "/docs/roles/steward",
+  "/docs/agent-teams/engineer": "/docs/roles/engineer",
+  "/docs/agent-teams/reviewer": "/docs/roles/reviewer",
+  "/docs/agent-teams/gatekeeper": "/docs/roles/gatekeeper",
+  "/docs/agent-teams/sentinel": "/docs/roles/sentinel",
+  "/docs/agent-teams/observer": "/docs/roles/observer",
+  "/docs/autonomous-agents": "/docs",
+  "/docs/guides/agent-teams": "/docs/setup",
+  "/docs/agent-teams/two-agent-team": "/docs/setup",
+  "/docs/agent-teams/chief-of-staff": "/docs/roles/steward",
+  "/docs/agent-teams/cto": "/docs/roles/steward",
+  "/docs/agent-teams/senior-engineer": "/docs/roles/engineer",
+  "/docs/agent-teams/junior-engineer": "/docs/roles/engineer",
+  "/docs/agent-teams/shared-wiki": "/docs/factory/cost#keep-instructions-small",
+  "/docs/agent-teams/project-group-chats": "/docs/factory/how-work-moves",
+  "/docs/hermes": "/docs",
   "/docs/concepts/building-rules": "/docs/skills#authority-boundaries",
 };
 

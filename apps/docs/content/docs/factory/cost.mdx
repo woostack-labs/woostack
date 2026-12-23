@@ -1,0 +1,101 @@
+---
+title: Cost and context
+description: Where a factory spends its tokens, and how to keep chats short, triggers quiet and instructions small.
+---
+
+Most of the cost of persistent bots isn't in writing code. It is in reading the same history again and in
+waking up for nothing. Both are easy to cut without checking less.
+
+| Where it goes | How you notice | Fix |
+| --- | --- | --- |
+| Long chats | A one-line reply is slow and costly | One chat per project or job |
+| Empty runs | Runs that end with "nothing to do" | Filter the event, or add a precheck |
+| Repeated work | Two bots check the same pull request | One owner; `status` goes on the item |
+| Large instructions | Every run starts with pages of rules | Cut them |
+| The wrong model | The strongest model reads logs | Choose a model for each job |
+
+## Keep chats short
+
+A model remembers nothing between requests, so the agent
+[sends the whole conversation again](https://code.claude.com/docs/en/prompt-caching) each time. Caching makes
+the repeated part cheap, but the cache expires after a gap, and bots have many gaps. A bot that wakes twice
+a day in a month-old chat pays close to full price for that month each time.
+
+- Give each project its own chat, and each isolated job a new one:
+
+```bash
+orca orchestration send --to bot:Engineer --type handoff --chat new \
+  --subject 'acme/site: broken footer link' --body-file handoff.md
+```
+
+- Let automations start a new conversation, which is the default. Add `--runs-in chat` only when a run
+  needs the history.
+- Keep Home for work that belongs to no project.
+
+**Compaction** replaces a long history with a summary. It makes later turns cheaper and loses detail, so
+nothing important may live only in a chat. Decisions go in the issue, state on the item, lasting facts in
+`MEMORY.md`. If starting a fresh chat would lose something, write it down now, not when the chat is full.
+
+## Wake bots only for work
+
+Filter where the event is defined, not in the prompt. A prompt that says "ignore successes" still pays for a
+run on every success.
+
+```bash
+# Wakes for every deploy, in every environment
+--on 'github.deploy_finished in=acme/app'
+
+# Wakes only when production fails
+--on 'github.deploy_finished in=acme/app contains="production: failure"'
+```
+
+For schedules, a [precheck](/docs/factory/visibility#find-stuck-work) does the same job. In a sample of 30
+runs of our own hourly check for stuck work, it skipped 20 before any model started.
+
+Some filters don't exist. `github.ci_failed` fires for every branch, for example, so the prompt has to drop the
+rest and end with `NO_REPLY`.
+
+## Keep instructions small
+
+Every run reads the bot's `SOUL.md` and `MEMORY.md`, and every worker reads the repository's `AGENTS.md`.
+[A study of such files](https://arxiv.org/abs/2602.11988) found that they didn't generally raise success and
+added more than 20% to the cost, and that repository overviews didn't help. Agents did follow the
+instructions, so keep the ones they couldn't guess: unusual commands, limits and decisions.
+
+- `SOUL.md`: what the bot owns, how it decides, what it never does. Ours are 200 to 290 words.
+- `MEMORY.md`: one dated fact per line. Longer notes go in `memory/<topic>.md`, read when needed.
+- `team.md`: who owns what, once, for all bots.
+
+When a rule keeps being broken, don't write it in capitals. OpenAI's team
+[turns such rules into code](https://openai.com/index/harness-engineering/), such as a lint rule, and so
+should you.
+
+## Match the model to the job
+
+Use the strongest model where a mistake is expensive: writing changes and judging them. Use a cheaper one, or
+no model, for sorting and collecting.
+
+```bash
+orca automations edit <automation id> --agent claude --model haiku --effort low
+```
+
+Choose at the start of a conversation. Changing the model in the middle
+[discards the cache](https://code.claude.com/docs/en/prompt-caching#switching-models).
+
+Don't save on verification first. A second review of an unchanged commit is waste; the first review of
+every commit isn't.
+
+## Let Observer look for the rest
+
+You will not notice a bot that wakes 40 times a day for nothing, because it says nothing.
+[Observer](/docs/roles/observer) reads the run histories, chats and instructions and tells you what to
+change. A useful finding looks like this:
+
+```text
+Sentinel's "Red main" automation ran on every failed feature branch this week and ended with NO_REPLY.
+Cause: the event has no branch filter.
+Change: replace the event with an hourly schedule and a precheck that asks GitHub if main is red.
+Risk: a red main is noticed up to an hour later. Check: next week's runs should all be about main.
+```
+
+Observer's first idea should be to delete or shorten something. A new rule, script or stage is the last.

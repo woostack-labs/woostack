@@ -1,0 +1,117 @@
+---
+title: Large tasks
+description: Split a large request into ordered pull requests, check them as one, and release them together.
+---
+
+import { LargeTaskPlan } from "@/components/factory-diagrams";
+
+A large task goes through the same stages as a small one. What changes is the planning before and the
+combining after: agents build the pieces quickly, and the pieces have to fit.
+
+This invented example follows one request in `acme/app`: "Let customers invite their teammates."
+
+<LargeTaskPlan id="large-task-plan" />
+
+## 1. Settle the scope
+
+Steward reads the code and earlier decisions, then returns with what only you can answer, in one question:
+
+> Can any member invite, or only administrators? Recommended: administrators, because invitations add
+> paid seats. Everything else is settled below.
+
+The answer goes in the parent issue with the outcome: *an administrator invites a teammate by email, the
+teammate joins, and the seat appears on the next invoice.*
+
+**Before work moves on:** no product question is open, the outcome can be tested from start to finish, and
+the issue says what is left out, here bulk invitations and custom roles.
+
+## 2. Design what people will see
+
+The invite screen is new, so Designer makes a [prototype](/docs/skills/woostack-prototype) and settles the
+email's wording with Copywriter. You approve one direction.
+
+**Before work moves on:** you approved the prototype, including an expired link, an address already in
+use, and a full plan.
+
+## 3. Split it
+
+Engineer splits by what can merge and be undone alone, not by who might build it:
+
+| Pull request | Depends on | Risk | Its own evidence |
+| --- | --- | --- | --- |
+| #301 Invitations table | None | High: migration | Runs forward and back on a copy of real-sized data |
+| #302 Invitations API | #301 | High: grants access | Expired, reused and foreign invitations are refused |
+| #303 Invite and accept screens, behind a flag | #302 | Low | Matches the prototype at phone and desktop width |
+| #304 Email template | None | Low | Renders in the mail preview |
+
+#301 to #303 are a stack. #304 runs beside it. The riskiest question, whether an invitation can grant access
+to the wrong team, sits in #302, so it is answered before anyone polishes a screen.
+
+A good split has no pull request that only makes sense with the next one. If two always have to be reverted
+together, they are one.
+
+**Before work moves on:** every pull request has its own done condition, and the shared parts, here the table
+and the API's inputs and outputs, are written down for all workers.
+
+## 4. Build and review
+
+Each layer gets a worker and a review against its own base, so Reviewer sees only what that layer adds.
+Reviewer finds that an invitation can be used twice in #302. Engineer sends that to the worker on #302, and
+updates #303 only after the fix is in:
+
+```bash
+gh stack sync
+```
+
+A layer that moved only because the one below it changed needs green checks, not a second review.
+
+**Before work moves on:** each layer is reviewed and green at its current head.
+
+## 5. Check the whole
+
+Four green pull requests don't prove that a teammate can join. Before the first merge, a separate checker uses a
+preview with #303 and #304 together and tries the outcome from the parent issue: invite, receive, accept, see
+the seat. It also tries what no single pull request owns, such as an invitation sent before an administrator
+was removed.
+
+**Before work moves on:** the complete flow works once, on the reviewed heads.
+
+**Our own bots don't have this as a fixed step yet.** Whether the whole is tested before the first merge
+depends on what Engineer asks of its workers.
+
+## 6. Merge from the bottom
+
+Gatekeeper asks you once for the whole stack, because it contains high-risk layers:
+
+> Merge team invitations (#301 to #303)? If the access check is wrong, someone could join the wrong team.
+> The flag is off, so nobody sees it yet. Undo: revert #303 and #302; the new table can stay. Recommended: merge.
+
+#304 merges by itself as low risk, which leaves the stack behind `main`. Engineer runs `gh stack sync`, the checks
+run again, and the reviews hold because the change didn't move. Then the stack merges, as one operation that merges all the layers or none:
+
+```bash
+gh stack merge 303 --squash --yes
+```
+
+This command doesn't accept a reviewed commit to pin to, so Gatekeeper compares each layer's head with its
+review just before running it.
+
+**Before work moves on:** all three layers are on `main`, and the checks on `main` are green.
+
+## 7. Release and watch
+
+The deploy ships the code with the flag off. Sentinel confirms that the migration ran and that nothing else
+changed. Then you turn the flag on for one team, and for everyone when that team has used it.
+
+**Done when:** a real invitation was accepted in production and the seat is on the invoice preview. Until
+then the parent item stays open, even though every pull request has merged.
+
+## When the plan breaks
+
+- **A lower layer needs a redesign.** Stop the layers above it. Their work is cheaper to redo than to bend
+  into shape.
+- **A decision turns up in the middle.** It goes to Steward, and only the work that depends on it stops.
+- **The stack grows past four or five layers.** Merge the bottom and continue from `main`. This limit is our
+  experience; long stacks spend more time on updates than on progress.
+
+To run one large task without a team of bots, use [woostack-orchestrate](/docs/skills/woostack-orchestrate).
