@@ -62,7 +62,8 @@ If the event has no filter for what you need, tell the bot what to ignore and to
 --on 'github.deploy_finished in=acme/app'
 
 # Only failed production deploys
---on 'github.deploy_finished in=acme/app contains="production: failure"'
+--on 'github.deploy_finished in=acme/app contains="production: failure"' \
+--on 'github.deploy_finished in=acme/app contains="production: error"'
 ```
 
 `github.ci_failed` has no branch filter, so its prompt has to drop other branches and end with `NO_REPLY`.

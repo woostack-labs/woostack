@@ -128,7 +128,7 @@ until you decide otherwise. Each month, compare reverts and incidents with the c
 
 | Limit | Holds because |
 | --- | --- |
-| Changes reach `main` only through a pull request with passing checks and no open review threads | GitHub refuses. A bot with your administrator access could still edit the ruleset |
+| Changes reach `main` only through a pull request with passing checks and no open review threads | GitHub refuses, if your plan [has rulesets](/docs/setup#before-you-start). A bot with your administrator access could still edit the ruleset |
 | Only the checked commit merges | GitHub refuses, but only when Gatekeeper passes the SHA. A [stack merge](/docs/factory/large-tasks) can't take one, so there Gatekeeper compares the heads itself |
 | Everything under **Never**, risk calls, who reviews, who merges | A model follows an instruction |
 

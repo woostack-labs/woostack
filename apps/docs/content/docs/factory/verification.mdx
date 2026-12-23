@@ -76,7 +76,7 @@ insists on every result:
         run: test "$RESULTS" = "success success success success"
 ```
 
-A skipped job now blocks. If a job may be skipped on purpose, have it start, say why it has nothing to
+List every other job under `needs`, and write `success` once for each. A skipped job now blocks. If a job may be skipped on purpose, have it start, say why it has nothing to
 do, and pass.
 
 ## Show evidence for the rest
