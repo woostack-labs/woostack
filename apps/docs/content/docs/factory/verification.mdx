@@ -77,9 +77,13 @@ insists on every result:
 ```
 
 List every other job in the file under `needs`, and put one `success` in the last line for each. A skipped job
-now blocks. `needs` can't reach jobs in other workflow files, so give each file a job like this with its own
-name, and require all of them in the [ruleset](/docs/setup#1-lock-the-default-branch).
-If a job may be skipped on purpose, have it start, say why it has nothing to do, and pass.
+now blocks. If a job may be skipped on purpose, have it start, say why it has nothing to do, and pass.
+
+`needs` can't reach jobs in other workflow files. Give each file that checks pull requests a job like this with
+its own name, and require all of them in the [ruleset](/docs/setup#1-lock-the-default-branch). Leave `paths` and
+`branches` filters off the `pull_request` trigger of those files: a workflow that doesn't run
+[leaves its required check pending](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks),
+which blocks the merge for good. Decide inside the job instead.
 
 ## Show evidence for the rest
 

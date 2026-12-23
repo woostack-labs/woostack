@@ -43,16 +43,16 @@ To use another tool, check that it has everything the factory pages rely on:
 ## 1. Lock the default branch
 
 Do this first, because it is the only merge rule that doesn't depend on a bot following instructions. Require
-one check that fails unless every job ran and passed;
-[Verification](/docs/factory/verification#nothing-failed-is-not-everything-ran) has the job to copy. This
+one check from each workflow file that checks pull requests, which fails unless every job in that file ran and
+passed. [Verification](/docs/factory/verification#nothing-failed-is-not-everything-ran) has the job to copy. This
 prints the exact names of the checks on `main`:
 
 ```bash
 gh api --paginate repos/acme/app/commits/main/check-runs --jq '.check_runs[].name'
 ```
 
-Save this as `main-ruleset.json`, and replace `verify` with your check's name as printed. A pull request can
-show it differently:
+Save this as `main-ruleset.json`, and replace `verify` with your check's name as printed, because a pull
+request can show it differently. For more than one check, add a `context` entry for each:
 
 ```json
 {
