@@ -130,10 +130,17 @@ the owner asks.
 | --- | --- |
 | Changes reach `main` only through a pull request with passing checks and no open review threads | GitHub refuses. A bot with your administrator access could still edit the rules |
 | Only the checked commit merges | GitHub refuses, but only when Gatekeeper passes the SHA |
-| Only listed people can ask a bot | Orca checks the list; event automations are separate |
 | Everything under **Never**, risk calls, who reviews, who merges | A model follows an instruction |
 
 All your bots use your GitHub account, so GitHub can't tell Gatekeeper from Engineer, and a bot can do
-anything you can. If that isn't acceptable, run the bot on a
-[paired Orca server](https://orca.dev/docs/bots) signed in to an account with only the access it
-needs. Keep production credentials off the computer where workers run.
+anything you can. If that isn't acceptable, run the bot on another
+computer, signed in to an account with only the access it needs. Keep production credentials off the computer where workers run.
+
+<Callout title="Orca steps">
+
+- **Who can ask**, in a bot's **Connectors**, is enforced by Orca. Event automations are separate: anyone who can
+  cause the event can start them.
+- To run a bot with another account, put it on a paired Orca server.
+  [Bot security](https://orca.dev/docs/bots/security) covers both.
+
+</Callout>

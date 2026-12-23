@@ -17,7 +17,8 @@ stack also work without the factory.
 ## Capabilities and Constraints
 
 - The factory pages: setup, how work moves, several projects, verification, quality, cost, large tasks, and
-  a starter `SOUL.md` for each of eight roles. The bots run in Orca. WooStack ships no bot runtime.
+  a starter `SOUL.md` for each of eight roles. The practices don't depend on one bot tool. The commands are for
+  Orca, which we use and recommend. WooStack ships no bot runtime.
 - Eight skills: execute, orchestrate, whiteboard, prototype, debug, qa, design-system and init. They need no
   configuration, account or particular assistant.
 - The recommended stack and infrastructure are recorded decisions, not a survey of options.

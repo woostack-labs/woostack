@@ -33,13 +33,20 @@ Change the order by telling Steward. Then no bot has to guess from the tone of a
 - **Separate ports, databases and test accounts.** Worktrees separate files, nothing else. Two workers
   on one development database produce failures that belong to neither change.
 
+A worker's brief holds the goal, the decisions that matter and how anyone will know it works. It isn't a list
+of steps.
+
+<Callout title="Orca steps">
+
 ```bash
 orca orchestration worker-start --worktree new-child --repo name:app --agent claude \
   --name csv-export-refunds --task-title 'CSV export includes refunds' --spec-file task.md
 ```
 
-`task.md` holds the goal, the decisions that matter and how anyone will know it works. It isn't a list
-of steps.
+`task.md` is the brief. This starts the worker in a new worktree. To give a project its own Engineer chat, open a
+new chat with Engineer and find its ID with `orca bot chats --bot Engineer`.
+
+</Callout>
 
 ## Run beside or stack
 
@@ -64,7 +71,7 @@ from the bottom up.
 | --- | --- | --- |
 | CI | Jobs queue, or a small change waits behind a large one | Cheap checks first, fewer repeat runs, [more runners](/docs/infrastructure/ci-runners) |
 | Review | Ready pull requests wait for a verdict | Smaller changes, better evidence, fewer started at once |
-| You | **Needs you** grows from one day to the next | Record standing decisions, widen a [trust stage](/docs/factory/quality#trust-stages) |
+| You | More questions wait for you each day | Record standing decisions, widen a [trust stage](/docs/factory/quality#trust-stages) |
 
 Limit work in progress to what you can verify. A practical rule: when ready pull requests are waiting,
 finish one before starting another. Count changes that are live, not workers that are busy.

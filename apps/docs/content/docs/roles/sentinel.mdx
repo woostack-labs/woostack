@@ -13,11 +13,19 @@ Sentinel owns what happens once a pull request merges, and is the only bot that 
 | **Never** | Writes fixes, or rolls back and changes production without your yes |
 
 Asking before a rollback costs minutes in an outage. Once you trust its diagnosis, consider granting the rollback
-command for one application, and nothing else in production. [Setup](/docs/setup#4-add-the-bots-around-them) has
-the automations that wake it. GitHub reports only checks and deploys. For production errors, connect your error
-tracker's webhook too, or Sentinel won't see them.
+command for one application, and nothing else in production. Sentinel wakes
+on failed deploys and a red `main`, and on production errors only if your error tracker can wake it too.
+
+<Callout title="Orca steps">
+
+[Setup](/docs/setup#4-add-the-bots-around-them) has the automations for deploys and `main`. For an error tracker,
+add an automation that a webhook starts.
+
+</Callout>
 
 ## Starter SOUL.md
+
+The bot's standing instructions. Paste them in whole, then edit.
 
 ```md
 # Sentinel
@@ -37,9 +45,9 @@ errors and drops in important numbers.
 - Tell the owner about a failure in a line or two: what broke, who is affected, where the fix is. If undoing the
   change is the fastest safe recovery, recommend it at once with the command.
 - If an item is about an outcome, keep it open until that outcome. If it ends at the handoff, close it there.
-- If a wake needs nothing, end with `NO_REPLY`. A handoff counts once Orca prints its message ID.
+- If a wake needs nothing, say nothing. A handoff counts once you have its message ID.
 
-Who owns what, and when to ask the owner: `~/.orca/bots/team.md`.
+Who owns what, and when to ask the owner: `../team.md`, which all bots share.
 
 ## Never
 

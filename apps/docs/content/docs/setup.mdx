@@ -6,9 +6,28 @@ description: Go from nothing to one bot-built pull request on one repository, th
 Start with two bots and one small issue. Add the other bots once that pull request has merged, and a
 second project once the first one runs without you. The examples use `acme/app`.
 
+We use and recommend [Orca](https://orca.dev/docs/bots), and everything on this page is an Orca, GitHub or shell
+step. The rest of the factory pages explain the practice first and keep the Orca commands in marked boxes.
+
+## What the tool needs to provide
+
+To use another tool, check that it has these. The factory pages rely on each of them.
+
+| It needs | For |
+| --- | --- |
+| Bots with standing instructions and notes that outlast a chat | [Roles](/docs/roles/steward) |
+| Several chats for one bot, and a new conversation for a single job | [Keeping projects apart](/docs/factory/several-projects#keep-projects-apart), [cost](/docs/factory/cost) |
+| Messages between bots that wake the receiver and confirm delivery | [Handoffs](/docs/factory/how-work-moves#a-handoff-that-can-be-checked) |
+| Work items with a done condition and a state, and one list of questions for you | [Visibility](/docs/factory/visibility) |
+| Events that wake a bot: checks, conflicts, merges, deploys, with filters and deadlines | [Events](/docs/factory/how-work-moves#events-instead-of-polling) |
+| Schedules that can run a command first and skip the model | [Finding stuck work](/docs/factory/visibility#find-stuck-work) |
+| Workers in separate Git worktrees | [Running side by side](/docs/factory/several-projects) |
+| A choice of model for each job, and run histories you can read | [Cost](/docs/factory/cost) |
+| A limit on who can instruct a bot | [What is enforced](/docs/factory/quality#what-is-enforced) |
+
 ## Before you start
 
-- [Orca](https://orca.dev/docs/bots), up to date and signed in, on a computer that stays awake. Orca Cloud
+- Orca, up to date and signed in, on a computer that stays awake. Orca Cloud
   holds events for up to a day while it sleeps.
 - A coding agent such as Claude Code or Codex, signed in on that computer. The bots use its plan.
 - `git` and `gh`, signed in to an account that can push to the repository.
@@ -65,7 +84,7 @@ deliberate: the bots open pull requests as you, and GitHub doesn't let authors a
 
 ## 2. Create Engineer and Reviewer
 
-Add the repository to Orca:
+These two are enough to see one change built by one bot and judged by another. Add the repository to Orca:
 
 ```bash
 orca repo add --path ~/code/app
@@ -122,7 +141,7 @@ that read other people's issues and comments, but every approval stops the work 
 
 ## 3. Build the first pull request
 
-Pick something small that you could check yourself. Write the issue with a result anyone can test:
+This shows whether the instructions work before anything runs without you. Pick something small that you could check yourself. Write the issue with a result anyone can test:
 
 ```bash
 cat > issue.md <<'EOF'
@@ -152,7 +171,8 @@ checking the factory here as much as the change.
 
 ## 4. Add the bots around them
 
-Create **Steward**, **Gatekeeper** and **Sentinel** the same way, each with its
+Now take yourself out of the middle: Steward writes the issues, Gatekeeper judges the risk, and Sentinel watches
+what happens after the merge. Create **Steward**, **Gatekeeper** and **Sentinel** the same way, each with its
 [starter `SOUL.md`](/docs/roles/steward#starter-soulmd) and the GitHub connector. Send each command
 below to its bot's Home chat, so the bot knows what it is waiting for. Handoffs wake Reviewer and Gatekeeper, so
 they need none.

@@ -5,19 +5,25 @@ description: Read the state of every project from one list, answer only what nee
 
 import { ItemStates } from "@/components/factory-diagrams";
 
-You shouldn't have to read chats to know where work stands. Every piece of work gets an item with a
+You shouldn't have to read chats to know where work stands. Every piece of work gets a work item with a
 done condition and a state, and the state tells you whether to look. Steward's item stays open until the
 outcome is real. Engineer's and Gatekeeper's cover only their part and close when they pass it on.
 
 <ItemStates id="item-states" />
+
+Write the done condition as the outcome, not the last step a bot takes. "Pull request opened" closes an
+item while the customer still has the bug.
+
+<Callout title="Orca steps">
 
 ```bash
 orca bot item add --title 'CSV export includes refunds (acme/app)' \
   --done-means 'The demo account exports 12 rows in production'
 ```
 
-Write the done condition as the outcome, not the last step a bot takes. "Pull request opened" closes an
-item while the customer still has the bug.
+`orca bot item list --bot Steward` prints a bot's items.
+
+</Callout>
 
 | Say | Only when |
 | --- | --- |
@@ -29,7 +35,7 @@ item while the customer still has the bug.
 
 ## One place for decisions
 
-Everything a bot needs from you waits under **Needs you**, on every project, with a recommendation. Go
+Everything a bot needs from you waits in one list, **Needs you**, on every project, with a recommendation. Go
 through it once or twice a day. If a bot asks in a chat, tell it to use an item. If you can't answer
 from the item alone, the question isn't finished: send it back.
 
@@ -53,8 +59,19 @@ lists activity, stop reading it and fix the items.
 ## Find stuck work
 
 Work gets stuck when everyone waits for someone else. A stuck item shows no error, so something has to
-look for it. Give Steward a schedule with a precheck, a plain command that decides whether a run is
-worth paying for:
+look for it. Give Steward a schedule with a precheck: a plain command
+that decides whether a run is worth paying for, without calling a model. Here it asks whether any open pull
+request has been quiet for a day.
+
+For each stuck item, Steward asks four questions in order:
+
+1. Is it waiting for you? Then the question belongs in **Needs you**, not in a reminder.
+2. Is it waiting for an event? Check that the automation exists and that the event hasn't already passed.
+3. Was it handed on? An unconfirmed handoff never happened, so the sender still owns it.
+4. Is a worker still making progress? Read its last output. If it is repeating itself, stop it and
+   rethink the approach.
+
+<Callout title="Orca steps">
 
 ```bash
 orca automations create --bot Steward --name 'Stuck pull requests' --trigger '20 9,15 * * *' \
@@ -62,16 +79,10 @@ orca automations create --bot Steward --name 'Stuck pull requests' --trigger '20
   --prompt 'Find open pull requests with no change for a day. For each, find who owns the next step and send that bot one handoff with what is missing. Skip any that wait on the owner or on a named event. If none are left, reply NO_REPLY.'
 ```
 
-Exit code 0 starts the run. Anything else skips it without calling a model. This one still runs while an old pull
-request waits for you, which is why it runs twice a day and not every hour.
+The precheck's exit code 0 starts the run, and anything else skips it. This one still runs while an old pull
+request waits for you, which is why it is twice a day and not every hour.
 
-For each stuck item, Steward asks four questions in order:
-
-1. Is it waiting for you? Then the question belongs in **Needs you**, not in a reminder.
-2. Is it waiting for an event? Check that the automation exists and that the event hasn't already passed.
-3. Was it handed on? A handoff without a message ID never happened, so the sender still owns it.
-4. Is a worker still making progress? Read its last output. If it is repeating itself, stop it and
-   rethink the approach.
+</Callout>
 
 ## Ask when you need more
 

@@ -6,6 +6,8 @@ The root [AGENTS.md](../../AGENTS.md) applies here too.
   explain Git, CI, pull requests or worktrees. Say what to do, why it pays off and what it costs.
 - Lead with an example, a table or a diagram. Use short sentences, everyday words and `acme/app` names.
 - Verification is the main theme. Explain each fact on one page and link to it from the others.
+- On the factory and role pages, explain the practice so that it works with any bot tool. Then put Orca
+  commands, settings and feature names in `<Callout title="Orca steps">`. `setup.mdx` is Orca steps throughout.
 - Link a source beside each claim that comes from one, and say no more than it does. Name a company's
   numbers as its own, and mark what is only our experience. Where our own bots don't do what a page
   recommends, say so there.

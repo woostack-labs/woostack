@@ -21,39 +21,53 @@ A model remembers nothing between requests, so the agent
 the repeated part cheap, but the cache expires after a gap, and bots have many gaps. A bot that wakes twice
 a day in a month-old chat pays close to full price for that month each time.
 
-- Give each project its own chat, and each isolated job a new one:
+- Give each project its own chat, and each isolated job a new one.
+- Start runs that an event or a schedule wakes in a new conversation, unless they need the history.
+
+**Compaction** replaces a long history with a summary. It makes later turns cheaper and loses detail, so
+nothing important may live only in a chat. Decisions go in the issue, state on the item, lasting facts in
+`MEMORY.md`. If starting a fresh chat would lose something, write it down now, not when the chat is full.
+
+<Callout title="Orca steps">
 
 ```bash
 orca orchestration send --to bot:Engineer --type handoff --chat new \
   --subject 'acme/site: broken footer link' --body-file handoff.md
 ```
 
-- Let automations start a new conversation, which is the default. Add `--runs-in chat` only when a run
-  needs the history.
-- Keep Home for work that belongs to no project.
+`--chat new` starts the isolated job. Automations start a new conversation unless you add `--runs-in chat`. The
+[compaction settings](/docs/tooling#compaction-for-bots) keep long chats well below the model's limit.
 
-**Compaction** replaces a long history with a summary. It makes later turns cheaper and loses detail, so
-nothing important may live only in a chat. Decisions go in the issue, state on the item, lasting facts in
-`MEMORY.md`. If starting a fresh chat would lose something, write it down now, not when the chat is full.
+</Callout>
 
 ## Wake bots only for work
 
 Filter where the event is defined, not in the prompt. A prompt that says "ignore successes" still pays for a
 run on every success.
 
+| Instead of waking on | Wake on |
+| --- | --- |
+| Every deploy | Failed production deploys |
+| Every hour, to look for stuck work | The hours when something is stuck |
+
+For schedules, a [precheck](/docs/factory/visibility#find-stuck-work) is the filter. In a sample of 30 runs of our
+own hourly check for stuck work, it skipped 20 before any model started.
+
+If the event has no filter for what you need, tell the bot what to ignore and to end silently.
+
+<Callout title="Orca steps">
+
 ```bash
-# Wakes for every deploy, in every environment
+# Every deploy, in every environment
 --on 'github.deploy_finished in=acme/app'
 
-# Wakes only when production fails
+# Only failed production deploys
 --on 'github.deploy_finished in=acme/app contains="production: failure"'
 ```
 
-For schedules, a [precheck](/docs/factory/visibility#find-stuck-work) does the same job. In a sample of 30
-runs of our own hourly check for stuck work, it skipped 20 before any model started.
+`github.ci_failed` has no branch filter, so its prompt has to drop other branches and end with `NO_REPLY`.
 
-Some filters don't exist. `github.ci_failed` fires for every branch, for example, so the prompt has to drop the
-rest and end with `NO_REPLY`.
+</Callout>
 
 ## Keep instructions small
 
@@ -75,12 +89,18 @@ should you.
 Use the strongest model where a mistake is expensive: writing changes and judging them. Use a cheaper one, or
 no model, for sorting and collecting.
 
+Choose at the start of a conversation. Changing the model in the middle
+[discards the cache](https://code.claude.com/docs/en/prompt-caching#switching-models).
+
+<Callout title="Orca steps">
+
 ```bash
 orca automations edit <automation id> --agent claude --model haiku --effort low
 ```
 
-Choose at the start of a conversation. Changing the model in the middle
-[discards the cache](https://code.claude.com/docs/en/prompt-caching#switching-models).
+This changes one automation. The bot keeps its own model for everything else.
+
+</Callout>
 
 Don't save on verification first. A second review of an unchanged commit is waste; the first review of
 every commit isn't.
@@ -92,9 +112,9 @@ You will not notice a bot that wakes 40 times a day for nothing, because it says
 change. A useful finding looks like this:
 
 ```text
-Sentinel's "Red main" automation ran on every failed feature branch this week and ended with NO_REPLY.
+Sentinel's "Red main" rule woke for every failed feature branch this week and did nothing.
 Cause: the event has no branch filter.
-Change: replace the event with an hourly schedule and a precheck that asks GitHub if main is red.
+Change: replace the event with an hourly schedule and a check in front that asks GitHub if main is red.
 Risk: a red main is noticed up to an hour later. Check: next week's runs should all be about main.
 ```
 
