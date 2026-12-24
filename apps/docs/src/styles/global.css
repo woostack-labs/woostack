@@ -43,6 +43,11 @@ html > body[data-scroll-locked] {
   --removed-body-scroll-bar-size: 0px !important;
 }
 
+/* Fumadocs' script switches the docs menu at 768px, so its styles have to as well. In rem the switch
+   moves with enlarged text, and the menu button stops working. */
+@theme {
+  --breakpoint-md: 768px;
+}
 @theme inline {
   --font-sans: var(--font-body);
   --font-mono: var(--font-code);
@@ -114,18 +119,29 @@ html > body[data-scroll-locked] {
 a {
   text-underline-offset: 5px;
 }
+/* When the header has no room for the wordmark, it wraps out of view and leaves the W. */
 .site-brand {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  height: max(28px, 1em);
+  min-width: 0;
+  overflow-y: clip;
   gap: 12px;
   font: 400 22px / 1 var(--font-display);
   letter-spacing: -0.03em;
 }
+a:has(> .site-brand) {
+  min-width: 0;
+}
 .site-brand svg {
   width: 28px;
-  height: 28px;
+  height: max(28px, 1em);
   flex-shrink: 0;
   color: var(--color-fd-primary);
+}
+#nd-sidebar [data-search-full] {
+  flex-wrap: wrap;
 }
 .home-shell {
   --fd-layout-width: 1376px;
@@ -180,6 +196,15 @@ a[href="#nd-page"] {
   .site-brand {
     font-size: 20px;
     gap: 8px;
+  }
+}
+/* Phones with enlarged text: rem grows with the text, so this never applies at normal size. */
+@media (max-width: 19.99rem) {
+  #nd-sidebar-mobile div:has(> [data-theme-toggle]) {
+    flex-wrap: wrap;
+  }
+  #nd-sidebar-mobile [data-theme-toggle] {
+    order: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
