@@ -473,6 +473,10 @@
     gap: 16px;
     padding: 28px 0 32px;
   }
+  .footer nav {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
 }
 @media (max-width: 359px), (min-width: 701px) and (max-width: 760px) {
   .tabs {

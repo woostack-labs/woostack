@@ -44,7 +44,9 @@ html > body[data-scroll-locked] {
 }
 
 /* Fumadocs' script switches the docs menu at 768px, so its styles have to as well. In rem the switch
-   moves with enlarged text, and the menu button stops working. */
+   moves with enlarged text, and the menu button stops working.
+   Tailwind now puts `md` rules before `sm` ones, because only `md` is in px: `sm:p-4 md:p-6` keeps the
+   `sm` value on a desktop. */
 @theme {
   --breakpoint-md: 768px;
 }
