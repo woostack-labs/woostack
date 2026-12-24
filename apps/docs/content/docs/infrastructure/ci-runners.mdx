@@ -12,11 +12,12 @@ you own. Its broker watches for queued jobs and starts a fresh runner for each o
 <RunnerPoolDiagram id="runner-pool" />
 
 Each slot is a runner and its own Docker daemon, so two jobs never share a port, a workspace or a Postgres
-container. The broker wipes the slot's workspace before each job.
+container. The broker empties the slot's workspace and `/tmp` before each job.
 
-The slot's caches and `/tmp` stay, even when the next job comes from another repository. A job can read or
-change what an earlier one left there. Don't write secrets to them, and don't pool repositories that shouldn't
-affect each other.
+The slot's caches stay, even when the next job comes from another repository. A job can read or change what an
+earlier one left there. Don't write secrets to them, and don't pool repositories that shouldn't affect each
+other. Before you add a repository, read
+[what a job can reach on your host](https://github.com/woostack-labs/ci-runner-pool/blob/main/docs/security.md#what-a-job-can-reach).
 
 ## When it fits
 
@@ -26,13 +27,10 @@ affect each other.
 | Private repositories on a personal account | The pool, because personal accounts can't share runners between repositories |
 | Private repositories in an organization | The organization's own shared runners first |
 
-**Serve private repositories only, and keep public ones out of `broker.json` yourself.** The broker won't
-reliably catch them. Poll mode checks each repository once and keeps the answer until a restart. Scale-set
-mode never checks. Before you make a repository public:
-
-1. Remove it from `broker.json` on every host, and restart each broker.
-2. Remove every other self-hosted runner registered on it, including a separate release runner.
-3. Check that its **Settings** > **Actions** > **Runners** lists none. Only then change the visibility.
+**Serve private repositories only.** The broker starts runners only for repositories that GitHub says are
+private, and asks again every minute. That works only while the broker runs, and doesn't cover your other
+self-hosted runners. Before you make a repository public, finish
+[the pool's steps for it](https://github.com/woostack-labs/ci-runner-pool/blob/main/docs/security.md#what-never-to-serve).
 
 GitHub
 [doesn't charge for self-hosted runner minutes](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
@@ -44,30 +42,22 @@ fails.
 The [README](https://github.com/woostack-labs/ci-runner-pool#quickstart) has the commands. You make
 three decisions:
 
-1. **GitHub App.** Create one with **Administration** read and write and **Actions** read-only, no webhook,
-   installed only on the repositories the pool serves. Keep its key in a file only your user can read.
+1. **GitHub App.** [Create one](https://github.com/woostack-labs/ci-runner-pool/blob/main/broker/README.md#create-the-github-app)
+   with **Administration** read and write and **Actions** read-only, installed only on the repositories the pool
+   serves. Keep its key in a file only your user can read.
 2. **Slots.** Set how many jobs run at once from the memory Docker has. The README lists the budget per slot.
 3. **Labels.** One CI label and one release label per repository, never shared.
 
 ```json
 {
-  "mode": "poll",
-  "host_id": "ci-1",
-  "max_concurrent": 3,
   "slots": 2,
-  "repos": [
-    {
-      "name": "acme/app",
-      "labels": ["app-ci"],
-      "enabled": true,
-      "max_concurrent": 2
-    }
-  ]
+  "repos": [{ "name": "acme/app", "labels": ["app-ci"], "max_concurrent": 2 }]
 }
 ```
 
-These are the settings to decide on; the README's `broker.example.json` has the rest. In the workflow, add
-`--` and the run ID to the CI label. `broker.json` keeps the plain one:
+The [broker manual](https://github.com/woostack-labs/ci-runner-pool/blob/main/broker/README.md#configure)
+lists the other settings. In the workflow, add `--` and the run ID to the CI label. `broker.json` keeps the
+plain one:
 
 ```yaml
 jobs:
@@ -76,49 +66,36 @@ jobs:
 ```
 
 This run label ties the runner to its run. Another job of that run can still take it, and so can any job that
-asks for no custom label, so give every self-hosted job one. Run labels work in poll mode only.
+asks for no custom label, so give every self-hosted job one.
+[How jobs get runners](https://github.com/woostack-labs/ci-runner-pool/blob/main/docs/job-assignment.md)
+covers order, limits and architectures.
 
 Queue a job and watch a `jitpool-` runner appear under the repository's **Settings** > **Actions** >
 **Runners**, then disappear when the job ends.
 
 ## Keep releases apart
 
-GitHub can give a started runner any queued job its labels match, and documents no order. The broker's
-`workflows` list doesn't prevent that. Only labels do, so give releases their own label before the pool serves
-the repository.
+GitHub can give a started runner any queued job its labels match, so
+[only labels keep a job off the pool](https://github.com/woostack-labs/ci-runner-pool/blob/main/docs/job-assignment.md#keep-workflows-off-the-pool).
+Give releases their own label before the pool serves the repository.
 
 | Release job runs on | Do this | Trade-off |
 | --- | --- | --- |
-| The pool | List its label under `priority_labels`, and use only that label in `runs-on`, without a run ID. Poll mode only. | Releases go ahead of queued CI, but on the machine that also runs pull request code |
+| The pool | Make it a [priority label](https://github.com/woostack-labs/ci-runner-pool/blob/main/docs/job-assignment.md#priority-labels), and use only that label in `runs-on`, without a run ID | Releases go ahead of queued CI, but on the machine that also runs pull request code |
 | Its own runner | Use a label the pool never lists | One more runner to look after, but deploy credentials never reach the CI host |
 
 We run releases on their own runner. Prefer that wherever pull requests run code you haven't read.
 
 ## Add a second host
 
-Use scale-set mode, where GitHub gives each job to exactly one host. A scale set never matches a run label,
-and GitHub [cancels a job after 24 hours in the queue](https://docs.github.com/en/actions/reference/limits).
-So switch in this order:
-
-1. Go back to the plain label in every workflow, on open branches too.
-2. Let every run that uses a run label finish, not only its queued jobs: a job behind `needs` is queued later.
-   From then on, start a new run instead of rerunning an old one, which would ask for its run label again.
-3. If the pool runs your releases, move them to their own runner. If you use a `workflows` list, give the
-   workflows it leaves out their own label.
-4. Remove `priority_labels` and `workflows` from `broker.json`. The broker won't start with either in this mode.
-5. Give each host its own `host_id`. It names the scale set, so a second host with a copied config takes over
-   the first one's.
-6. Set `mode` to `scaleset` on every host that serves the repository, and restart each broker. If hosts use
-   different modes, two runners can start for one job.
-
-The [runner scale set](https://docs.github.com/en/actions/concepts/runners/runner-scale-sets) API is in
-public preview, so its interface may change. If it breaks, set every host back to `poll` and restart the
-brokers.
-
-A job that asks for an architecture, such as `X64`, never runs on a host without it. Leave the architecture
-out of `runs-on` unless the job needs it.
+Each repository belongs to one host. Set up a broker on the second host and list each repository in the
+`broker.json` of one host only. If two hosts list the same one, both can start a runner for the same job.
+[Several hosts](https://github.com/woostack-labs/ci-runner-pool/blob/main/docs/job-assignment.md#several-hosts)
+explains how to move a repository.
 
 ## Stop using it
 
-Wait until GitHub shows no busy runner, stop the broker on each host, then point `runs-on` at another runner.
-Go by GitHub rather than the containers, which can look idle while a job is still running.
+Wait until GitHub shows no busy runner,
+[remove the host](https://github.com/woostack-labs/ci-runner-pool/blob/main/broker/README.md#remove-a-host),
+then point `runs-on` at another runner. Go by GitHub rather than the containers, which can look idle while a
+job is still running.
