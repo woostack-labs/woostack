@@ -28,7 +28,11 @@ affect each other.
 
 **Serve private repositories only, and keep public ones out of `broker.json` yourself.** The broker won't
 reliably catch them. Poll mode checks each repository once and keeps the answer until a restart. Scale-set
-mode never checks. Before you make a repository public, remove it from the list and restart the broker.
+mode never checks. Before you make a repository public:
+
+1. Remove it from `broker.json` on every host, and restart each broker.
+2. Remove every other self-hosted runner registered on it, including a separate release runner.
+3. Check that its **Settings** > **Actions** > **Runners** lists none. Only then change the visibility.
 
 GitHub
 [doesn't charge for self-hosted runner minutes](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
@@ -92,17 +96,24 @@ We run releases on their own runner. Prefer that wherever pull requests run code
 
 ## Add a second host
 
-Use scale-set mode, where GitHub gives each job to exactly one host. Before you switch:
+Use scale-set mode, where GitHub gives each job to exactly one host. A scale set never matches a run label,
+and GitHub [cancels a job after 24 hours in the queue](https://docs.github.com/en/actions/reference/limits).
+So switch in this order:
 
-- **Go back to the plain label** in every workflow, on open branches too, and let jobs queued on a run label
-  finish. A scale set never matches a run label, so those jobs would wait forever.
-- **If the pool runs your releases**, move them to their own runner and remove `priority_labels`. The broker
-  won't start with it in this mode.
+1. Go back to the plain label in every workflow, on open branches too.
+2. Let every run that uses a run label finish, not only its queued jobs: a job behind `needs` is queued later.
+   From then on, start a new run instead of rerunning an old one, which would ask for its run label again.
+3. If the pool runs your releases, move them to their own runner. If you use a `workflows` list, give the
+   workflows it leaves out their own label.
+4. Remove `priority_labels` and `workflows` from `broker.json`. The broker won't start with either in this mode.
+5. Give each host its own `host_id`. It names the scale set, so a second host with a copied config takes over
+   the first one's.
+6. Set `mode` to `scaleset` on every host that serves the repository, and restart each broker. If hosts use
+   different modes, two runners can start for one job.
 
-Then change `mode` to `scaleset` on every host that serves the repository. If hosts use different modes, two
-runners can start for one job. The
-[runner scale set](https://docs.github.com/en/actions/concepts/runners/runner-scale-sets) API is in public
-preview, so its interface may change. If it breaks, set every host back to `poll` and restart the brokers.
+The [runner scale set](https://docs.github.com/en/actions/concepts/runners/runner-scale-sets) API is in
+public preview, so its interface may change. If it breaks, set every host back to `poll` and restart the
+brokers.
 
 A job that asks for an architecture, such as `X64`, never runs on a host without it. Leave the architecture
 out of `runs-on` unless the job needs it.
