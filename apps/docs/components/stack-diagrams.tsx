@@ -148,7 +148,7 @@ export function RunnerPoolDiagram({ id }: { id: string }) {
       id={id}
       title="One fresh runner per job"
       height={420}
-      description="GitHub holds queued jobs. CI jobs carry the label app-ci plus their run ID. The broker on your host watches the queue and starts a slot for each job. A slot is a runner that takes one job, together with its own Docker daemon. Two slots run two jobs at once and share nothing. When a job ends, its containers are removed, but the slot's caches and /tmp stay for the next job. Release jobs carry a different label, app-release, that the pool never lists, so only a separate release runner with the deploy credentials takes them."
+      description="GitHub holds queued jobs. CI jobs carry the label app-ci plus their run ID. The broker on your host watches the queue and starts a slot for each job. A slot is a runner that takes one job, together with its own Docker daemon. Two slots run two jobs at once and share nothing. When a job ends, its containers are removed. The slot's workspace and /tmp are emptied before the next job, but its caches stay. Release jobs carry a different label, app-release, that the pool never lists, so only a separate release runner with the deploy credentials takes them."
       caption="Labels decide which runner takes a job, so CI and release jobs never share one."
     >
       <Group x={24} y={150} width={476} height={246} title="CI host" />
