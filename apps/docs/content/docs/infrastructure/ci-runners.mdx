@@ -12,16 +12,23 @@ you own. Its broker watches for queued jobs and starts a fresh runner for each o
 <RunnerPoolDiagram id="runner-pool" />
 
 Each slot is a runner and its own Docker daemon, so two jobs never share a port, a workspace or a Postgres
-container. The workspace is wiped after each job, so a job can't succeed only because an earlier one left
-files behind. The one thing kept is `_tool`, the cache of downloaded tools.
+container. The broker wipes the slot's workspace before each job.
+
+The slot's caches and `/tmp` stay, even when the next job comes from another repository. A job can read or
+change what an earlier one left there. Don't write secrets to them, and don't pool repositories that shouldn't
+affect each other.
 
 ## When it fits
 
 | Situation | Use |
 | --- | --- |
-| Public repository | GitHub-hosted runners. They are free, and [GitHub advises almost never using self-hosted ones](https://docs.github.com/en/actions/reference/security/secure-use), because anyone can open a pull request that runs code on them. The broker refuses public repositories. |
+| Public repository | GitHub-hosted runners. They are free, and [GitHub advises almost never using self-hosted ones](https://docs.github.com/en/actions/reference/security/secure-use), because anyone can open a pull request that runs code on them. |
 | Private repositories on a personal account | The pool, because personal accounts can't share runners between repositories |
 | Private repositories in an organization | The organization's own shared runners first |
+
+**Serve private repositories only, and keep public ones out of `broker.json` yourself.** The broker won't
+reliably catch them. Poll mode checks each repository once and keeps the answer until a restart. Scale-set
+mode never checks. Before you make a repository public, remove it from the list and restart the broker.
 
 GitHub
 [doesn't charge for self-hosted runner minutes](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
@@ -55,37 +62,45 @@ three decisions:
 }
 ```
 
-These are the settings to decide on; the README's `broker.example.json` has the rest. Then use the CI label in
-the workflow:
+These are the settings to decide on; the README's `broker.example.json` has the rest. In the workflow, add
+`--` and the run ID to the CI label. `broker.json` keeps the plain one:
 
 ```yaml
 jobs:
   verify:
-    runs-on: [self-hosted, Linux, app-ci]
+    runs-on: [self-hosted, Linux, "app-ci--${{ github.run_id }}"]
 ```
+
+This run label ties the runner to its run. Another job of that run can still take it, and so can any job that
+asks for no custom label, so give every self-hosted job one. Run labels work in poll mode only.
 
 Queue a job and watch a `jitpool-` runner appear under the repository's **Settings** > **Actions** >
 **Runners**, then disappear when the job ends.
 
 ## Keep releases apart
 
-A started runner takes the oldest queued job its labels match, which may not be the job it was started for.
-The broker's `workflows` list doesn't prevent that. Only labels do, so give releases their own label before
-the pool serves the repository.
+GitHub can give a started runner any queued job its labels match, and documents no order. The broker's
+`workflows` list doesn't prevent that. Only labels do, so give releases their own label before the pool serves
+the repository.
 
 | Release job runs on | Do this | Trade-off |
 | --- | --- | --- |
-| The pool | List its label under `priority_labels`, and use only that label in `runs-on`. Poll mode only. | Releases go ahead of queued CI, but on the machine that also runs pull request code |
+| The pool | List its label under `priority_labels`, and use only that label in `runs-on`, without a run ID. Poll mode only. | Releases go ahead of queued CI, but on the machine that also runs pull request code |
 | Its own runner | Use a label the pool never lists | One more runner to look after, but deploy credentials never reach the CI host |
 
 We run releases on their own runner. Prefer that wherever pull requests run code you haven't read.
 
 ## Add a second host
 
-If the pool runs your releases, first move them to their own runner and remove `priority_labels`, because the
-broker won't start with it in this mode. Then change `mode` to `scaleset` on every host that serves the
-repository. GitHub then gives each job to exactly one host. If hosts use different modes, two runners can
-start for one job. The
+Use scale-set mode, where GitHub gives each job to exactly one host. Before you switch:
+
+- **Go back to the plain label** in every workflow, on open branches too, and let jobs queued on a run label
+  finish. A scale set never matches a run label, so those jobs would wait forever.
+- **If the pool runs your releases**, move them to their own runner and remove `priority_labels`. The broker
+  won't start with it in this mode.
+
+Then change `mode` to `scaleset` on every host that serves the repository. If hosts use different modes, two
+runners can start for one job. The
 [runner scale set](https://docs.github.com/en/actions/concepts/runners/runner-scale-sets) API is in public
 preview, so its interface may change. If it breaks, set every host back to `poll` and restart the brokers.
 
