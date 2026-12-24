@@ -29,8 +29,10 @@ other. Before you add a repository, read
 
 **Serve private repositories only.** The broker starts runners only for repositories that GitHub says are
 private, and asks again every minute. That works only while the broker runs, and doesn't cover your other
-self-hosted runners. Before you make a repository public, finish
-[the pool's steps for it](https://github.com/woostack-labs/ci-runner-pool/blob/main/docs/security.md#what-never-to-serve).
+self-hosted runners. Before you make a repository public, take it off the pool and remove its other
+self-hosted runners, as
+[the pool's steps](https://github.com/woostack-labs/ci-runner-pool/blob/main/docs/security.md#what-never-to-serve)
+describe.
 
 GitHub
 [doesn't charge for self-hosted runner minutes](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
