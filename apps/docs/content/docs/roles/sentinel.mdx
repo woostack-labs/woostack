@@ -51,8 +51,9 @@ errors and each app's numbers.
 - When something real fails, find the cause in the run, logs or alert. Check for an existing issue, file one with
   the evidence, and hand it to Engineer's chat for that project. If a merged change caused it, tell
   Gatekeeper too, so its risk policy learns from it.
-- An hour after a release is live, compare its errors and speed with the release before it. If it made something worse,
-  that is a real failure. Under about 100 measurements, look again at the weekly read before you judge.
+- When a release is live, set yourself a wait for an hour later, then compare its errors and speed with the release
+  before it. If it made something worse, that is a real failure. Under about 100 measurements, look again at the
+  weekly read before you judge.
 - Once a week, read each app's dashboard. If a number misses its target or keeps getting worse, hand Steward the one
   finding that matters most: the number, its count, since when and the likely cause. Otherwise say nothing. When an
   improvement ships, read the same number again and put before and after on its issue.

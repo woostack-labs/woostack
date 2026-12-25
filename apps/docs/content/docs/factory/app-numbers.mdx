@@ -76,21 +76,24 @@ to the release that caused it.
 
 ### Web
 
-This captures speed and errors, adds the two properties, and removes page titles and everything after `?` or `#` in
-a URL. If your paths contain names or IDs, replace those too.
+This stores and sends nothing until the person agrees. Then it captures speed and errors, adds the two properties, and
+removes page titles and everything after `?` or `#` in a URL. Campaign values such as `utm_source` and `gclid` are
+still sent as their own properties. If your paths contain names or IDs, replace those too.
 
 ```ts
 import posthog from "posthog-js";
+import "posthog-js/dist/web-vitals-with-attribution";
 
 declare const RELEASE: string; // set by your bundler, for example to the commit
 
 const trimUrl = (_key: string, value: unknown) =>
-  typeof value === "string" && /^https?:/.test(value) ? value.split(/[?#]/)[0] : value;
+  typeof value === "string" && /^[a-z][\w+.-]*:\/\//i.test(value) ? value.split(/[?#]/)[0] : value;
 
 posthog.init("phc_your_project_key", {
   api_host: "https://us.i.posthog.com",
   defaults: "2026-08-30",
   opt_out_capturing_by_default: true, // call posthog.opt_in_capturing() once the person agrees
+  opt_out_persistence_by_default: true,
   autocapture: false,
   capture_exceptions: true,
   capture_performance: { web_vitals: true },
@@ -107,35 +110,26 @@ posthog.init("phc_your_project_key", {
 });
 ```
 
-With `posthog-js/no-external` or `disable_external_dependency_loading`, PostHog can't fetch its web vitals code, so
-the setting alone sends nothing. Import the code yourself:
+Without the second import, the SDK fetches that code from PostHog before anyone agrees. If your app may not load outside
+scripts, change the first import to `posthog-js/no-external` and keep the rest.
+[PostHog's guide](https://posthog.com/docs/advanced/browser-extension) imports `posthog-js/dist/web-vitals` there, which
+sent nothing with the default settings of version 1.467.13.
 
-```ts
-import posthog from "posthog-js/no-external";
-import "posthog-js/dist/web-vitals-with-attribution";
-```
-
-[PostHog's guide](https://posthog.com/docs/advanced/browser-extension) imports `posthog-js/dist/web-vitals`
-instead. When we tried that with the default settings of version 1.467.13, no web vitals were sent.
-
-To test, load the page, allow analytics, click something and switch to another tab. LCP arrives after a few
-seconds, INP and CLS when the page is hidden.
-
-PostHog [suggests p90](https://posthog.com/docs/web-analytics/web-vitals#what-is-the-recommended-percentile). Use
-p75, because Google set its limits for that percentile.
+To test, allow analytics, click something and switch to another tab. LCP arrives after a few seconds, INP and CLS when
+the page is hidden. PostHog
+[suggests p90](https://posthog.com/docs/web-analytics/web-vitals#what-is-the-recommended-percentile), but Google set its
+limits for p75.
 
 ### Phone
 
-We found no start-up timing in PostHog's React Native SDK, so send your own event. Import this file first in the
-app's entry file:
+PostHog's React Native SDK has no start-up timing that we found, so send your own. Import this file first in the app:
 
 ```ts
 import type PostHog from "posthog-react-native";
 import { AppState } from "react-native";
 
 const startedAt = performance.now();
-// A push can start the app with nobody looking.
-let done = AppState.currentState === "background";
+let done = false;
 
 /** Call from the first screen people can use, once its content is there. */
 export function markAppReady(posthog: PostHog) {
@@ -144,19 +138,28 @@ export function markAppReady(posthog: PostHog) {
   // After the next frame, once the JavaScript thread is free again.
   requestAnimationFrame(() =>
     setTimeout(() => {
-      posthog.capture("app_ready", { duration_ms: Math.round(performance.now() - startedAt) });
+      const duration_ms = Math.round(performance.now() - startedAt);
+      // Skip launches nobody was looking at, or that the person left and came back to.
+      if (AppState.currentState === "active" && duration_ms <= 60_000) {
+        posthog.capture("app_ready", { duration_ms });
+      }
     }, 0),
   );
 }
 ```
 
-This clock starts with your first line of JavaScript, so it misses the native launch. Expo allows 1.5 s of its 3 s
-for that, which leaves 1.5 s for this event. We type-checked the example but didn't run it on a phone. To have the
-whole launch measured for you, use [Expo Observe](https://docs.expo.dev/eas/observe/get-started/) instead.
+This misses the native launch before your JavaScript starts. Expo allows 1.5 s of its 3 s for that, which leaves 1.5 s
+for this event. We type-checked the example but didn't run it on a phone.
+[Expo Observe](https://docs.expo.dev/eas/observe/get-started/) measures the whole launch for you.
 
-`surface` and `release` go in `before_send` here too. To count native crashes, also
-[turn on `nativeCrashes`](https://posthog.com/docs/error-tracking/installation/react-native). Those reports skip
-`before_send`.
+Set up the client like this:
+
+- **Consent:** where you need it, create the client only after the person agrees. `defaultOptIn: false` stops events, but
+  the SDK still stores an ID and sends it to PostHog.
+- **`before_send`:** add `surface` and `release`, and use `trimUrl`, because `Application Opened` carries the full launch
+  URL.
+- **[`errorTracking.autocapture`](https://posthog.com/docs/error-tracking/installation/react-native):** turn on
+  `uncaughtExceptions`, `unhandledRejections` and `nativeCrashes`. Native reports skip `before_send`.
 
 ### API
 
@@ -177,8 +180,8 @@ LIMIT 10
 
 ### One dashboard per app
 
-Give each app's dashboard the same name and order: the five answers first, extras below. With the same event names,
-you can [copy it to the next project](https://posthog.com/docs/product-analytics/dashboards#copying-dashboards-and-templates-between-projects).
+Use the same name and order everywhere: the five answers first, extras below. Then you can
+[copy it to the next project](https://posthog.com/docs/product-analytics/dashboards#copying-dashboards-and-templates-between-projects).
 
 | Tile | Insight |
 | --- | --- |
@@ -199,8 +202,8 @@ Add the total count to each speed tile, and break it down by `release` when a nu
 - **The core action stops:** an [alert](https://posthog.com/docs/alerts) when its daily count is less than 1. If a day
   without any is normal, check weekly.
 
-PostHog's free plan includes five of the second kind for the whole organization. They repeat on every check while the
-condition holds and never report that it ended, so whatever receives them must ignore repeats.
+PostHog's free plan includes five of the second kind per organization. They repeat on every check and never report that
+the problem ended, so the receiver must ignore repeats.
 
 PostHog's separate Metrics product is in [open alpha](https://posthog.com/docs/metrics), so don't build on it yet.
 
@@ -221,15 +224,14 @@ Likely cause: the invoice list now filters on every key press.
 Sentinel reads PostHog through its [MCP server](https://posthog.com/docs/model-context-protocol). Connect to
 `https://mcp.posthog.com/mcp?readonly=true`, which
 [leaves out every tool that writes](https://posthog.com/docs/model-context-protocol/faq#restricting-to-read-only-mcp-tools),
-and select only the projects it needs when you sign in. It can still look up individual people, so the events must
-hold no names.
+and select only the projects it needs. It can still look up individual people, so the events must hold no names.
 
 **Our own Sentinel doesn't compare releases or read the numbers weekly yet.**
 
 <Callout title="Orca steps">
 
 Add the MCP server to the assistant Sentinel runs on. The [starter `SOUL.md`](/docs/roles/sentinel#starter-soulmd)
-covers releases, because every merge already wakes Sentinel. The weekly read needs a schedule:
+covers releases. The weekly read needs a schedule:
 
 ```bash
 orca automations create --bot Sentinel --name 'Weekly numbers: acme/app' \
