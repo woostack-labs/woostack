@@ -2,7 +2,8 @@
 
 Recommendations for building software with AI agents, led by the software factory: a team of persistent
 bots that takes work from request to monitored deploy, on several projects at once. It is written for
-senior engineers and describes how our own team works.
+senior engineers and describes the setup we recommend, based on linked research and otherwise on our experience
+and judgment.
 
 **[Set up the factory](apps/docs/content/docs/setup.mdx)**, or start with the
 [overview](apps/docs/content/docs/index.mdx).
@@ -11,7 +12,7 @@ senior engineers and describes how our own team works.
 | --- | --- |
 | [Factory](apps/docs/content/docs/index.mdx) | How work moves between bots, how to verify a change nobody read line by line, and a starter `SOUL.md` for each role. The commands are for [Orca bots](https://orca.dev/docs/bots), which we recommend. |
 | [Skills](apps/docs/content/docs/skills.mdx) | Instructions for a coding assistant to plan, build and check work. The bots use them, and so can you without any bots. |
-| [Stack](apps/docs/content/docs/recommended-stack.mdx) | The technologies and infrastructure we build on. |
+| [Stack](apps/docs/content/docs/recommended-stack.mdx) | The technologies and infrastructure we recommend. |
 
 ## Install the skills
 

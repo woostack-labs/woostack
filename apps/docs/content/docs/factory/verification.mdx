@@ -13,9 +13,7 @@ who may let it through.
 
 ## One change, from issue to live
 
-A customer reports that the CSV export in `acme/app` leaves out refunded invoices. The example is
-invented. Its stages are ours, plus the separate checker and the held-back check, which we recommend but
-don't run yet.
+In this invented example, a customer reports that the CSV export in `acme/app` leaves out refunded invoices.
 
 <EvidenceTrail id="evidence-trail" />
 
@@ -128,9 +126,6 @@ the code. Tests that agents write also miss many
 
 Holding a check back is only a convention, because a worker on the same computer could find it.
 
-**Our own bots don't hold checks back yet.** Our Reviewer's checklist asks for a test that would fail without the
-change. In its reviews it also checks removed tests. The checklist doesn't name loosened assertions.
-
 ## Use a separate checker that runs the app
 
 Give a fresh agent the issue, the preview and the held-back checks, but not the writer's explanation. Ask
@@ -151,9 +146,6 @@ The same team saw an untuned evaluator talk itself into approving real problems.
 checker's verdicts with what later broke. Tighten its instructions where it missed something, and drop a check
 that no longer catches anything.
 
-**Our own bots don't do this yet.** Reviewer reads the change, and no separate bot runs the app on every
-pull request.
-
 ## Stop after two rounds
 
 A loop that keeps fixing and rechecking adds code without making it better. Stripe allows
@@ -165,16 +157,12 @@ question to Steward. Write the count into the instructions of each
 [wait](/docs/factory/how-work-moves#events-instead-of-polling), because a model that starts fresh doesn't know it
 is on round five.
 
-**Our own bots have this limit in one place only:** the tool's instructions for watching a pull request stop after
-two fix attempts. Nothing limits rounds elsewhere.
-
 ## Keep checking after the merge
 
 - **Confirm the outcome, not the deploy.** A green deploy shows only that the host accepted the upload. A
   [script after each release](/docs/infrastructure/cloudflare#prove-it-is-live) shows which version is live.
   It can't sign in, so sign-in needs its own check after a release that touches it. Every merge wakes
-  Sentinel, and if people will notice the change, it repeats the issue's done condition in production. **Our
-  own Sentinel wakes by itself only on failures, and confirms an outcome only when someone asks.**
+  Sentinel, and if people will notice the change, it repeats the issue's done condition in production.
 - **Watch for longer than the deploy takes.** Compare errors and the key numbers with the hour before.
 - **Make undo faster than diagnosis.** Know how to roll back before you need it, keep migrations compatible with the
   previous version, and put risky behavior behind a flag. When customers are affected, roll back first and
@@ -182,11 +170,12 @@ two fix attempts. Nothing limits rounds elsewhere.
 - **Hold merges as soon as a rollback is recommended.** `main` still has the bad change, so the next deploy would
   bring it back. [Cancel releases](/docs/infrastructure/cloudflare#prove-it-is-live) that haven't started to deploy,
   and merge only a revert or a fix for that app. Lift the hold when that is live, or when you decide against the
-  rollback. **Our own bots have no such rule yet.**
+  rollback.
 
 Roblox
 [compares live health with a baseline and rolls back automatically](https://about.roblox.com/newsroom/2026/12/how-roblox-uses-ai-to-review-30000-code-changes-a-week)
-when something looks wrong. **Our own Sentinel doesn't**: it needs the owner's yes.
+when something looks wrong. Start with a Sentinel that asks you first. [Its page](/docs/roles/sentinel) covers
+when to let it start a rollback itself.
 
 ## Turn escapes into checks
 

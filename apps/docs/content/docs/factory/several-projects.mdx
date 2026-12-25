@@ -73,9 +73,8 @@ from the bottom up.
 | Review | Ready pull requests wait for a verdict | Smaller changes, better evidence, fewer started at once |
 | You | More questions wait for you each day | Record standing decisions, widen a [trust stage](/docs/factory/quality#trust-stages) |
 
-Limit work in progress to what you can verify: when ready pull requests are waiting, finish one before
-starting another. Measure progress by changes that are live, not by how many workers are busy. **Our own bots
-set no limit on work in progress yet.**
+We suggest limiting work in progress to what you can verify: when ready pull requests are waiting, finish one
+before starting another. Measure progress by changes that are live, not by how many workers are busy.
 
 ## Test changes together before they land
 
@@ -91,8 +90,6 @@ cheap:
   when updating branches by hand becomes the bottleneck. It tests each change with the ones ahead of it. Your
   workflow must also run on `merge_group`, or nothing merges.
 - **Tell the other worker** when a change alters something shared.
-
-**Our own bots' instructions don't require a combined test**; they check each pull request at its own head.
 
 ## When projects compete
 

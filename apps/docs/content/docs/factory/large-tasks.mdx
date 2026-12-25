@@ -69,15 +69,12 @@ A layer that moved only because the one below it changed needs green checks, not
 
 ## 5. Check the whole
 
-Four green pull requests don't prove that a teammate can join. Before the first merge, a separate checker uses a
-preview of #303 and #304 combined on a throwaway branch and tries the outcome from the parent issue: invite,
-receive, accept, see the seat. It also tries what no single pull request owns, such as an invitation sent before
-an administrator was removed.
+Four green pull requests don't prove that a teammate can join. We suggest one more check before the first merge:
+a separate checker uses a preview of #303 and #304 combined on a throwaway branch and tries the outcome from the
+parent issue: invite, receive, accept, see the seat. It also tries what no single pull request owns, such as an
+invitation sent before an administrator was removed.
 
 **Before work moves on:** the complete flow works once, on the reviewed heads.
-
-**Our own bots don't have this as a fixed step yet.** Whether the whole is tested before the first merge
-depends on what Engineer asks of its workers.
 
 ## 6. Merge from the bottom
 

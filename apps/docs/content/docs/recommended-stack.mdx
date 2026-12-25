@@ -67,7 +67,7 @@ login, session restore and logout against the real service before a release.
   only caches data; it doesn't protect it.
 - **The public site and any extra app each get their own Worker**, on a subdomain or a path. A
   [Cher Ami](https://github.com/woostack-labs/cherami) feedback board on `feedback.example.com` can then ship
-  without touching the product. One of ours still serves its public site from the app's Worker.
+  without touching the product.
 
 Astro builds public pages ahead of time, so readers and crawlers get the content without JavaScript. Add
 [islands](https://docs.astro.build/en/guides/framework-components/) for interactive parts, and
@@ -203,8 +203,7 @@ React Native styles are TypeScript, so Oxlint checks them through its
 ```
 
 The plugin no longer gets regular releases, but its color rule still works. We found no published rule for
-sizes, so write a small local one that rejects number literals for spacing, type and radius. Two of our
-products have rules like these for their apps. None of our products lints its public site's CSS yet.
+sizes, so write a small local one that rejects number literals for spacing, type and radius.
 
 ## Mobile
 
@@ -213,7 +212,7 @@ Capacitor first means a second migration later. That leaves two good ways to bui
 
 | Web app | Choose it when | Cost |
 | --- | --- | --- |
-| Expo builds both | The same screens work on a phone and in a browser. We chose this for simplicity: each screen is written once. | The browser gets a phone app's components and conventions |
+| Expo builds both | The same screens work on a phone and in a browser. This is simpler, because each screen is written once. | The browser gets a phone app's components and conventions |
 | Separate React and Vite app | The web app needs its own layouts, such as dense tables or keyboard-driven work, or libraries that need the DOM | Each screen is built twice |
 
 Both build to static files, so they [deploy the same way](/docs/infrastructure/cloudflare).
