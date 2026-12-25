@@ -9,8 +9,8 @@ The root [AGENTS.md](../../AGENTS.md) applies here too.
 - On the factory and role pages, explain the practice so that it works with any bot tool. Then put Orca
   commands, settings and feature names in `<Callout title="Orca steps">`. `setup.mdx` is Orca steps throughout.
 - Link a source beside each claim that comes from one, and say no more than it does. Name a company's
-  numbers as its own, and mark what is only our experience. Where our own bots don't do what a page
-  recommends, say so there.
+  numbers as its own, and mark what is only our experience or a suggestion.
+- Describe the setup we recommend, not what our own bots and apps do today.
 - Check commands and settings against the tool's current help. Put free text in single quotes or a file.
 - Use sentence-case headings. Avoid em dashes and en dashes in prose; `—` may mark an empty table cell.
 - `setup.mdx` is a tutorial, `factory/` explains how to run it, `roles/` has one page of the same shape for

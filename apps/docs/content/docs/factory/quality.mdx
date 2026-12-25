@@ -19,8 +19,7 @@ which changes merge without you, which wait, and what makes you change your mind
 
 If the head moves only because `main` was merged in cleanly, the review and your yes still hold, and the
 checks run again. If the change itself moved, or a conflict was resolved by hand, it needs a new review. That
-is why notes that don't block wait for a later pull request. **Our own Reviewer** lets a fix for its own note
-through without a second look.
+is why notes that don't block wait for a later pull request.
 
 Tie the merge to the exact commit you checked, so that a late push makes GitHub refuse it. That is the reviewed
 head, or the newer one after you confirmed that only `main` was merged in:
@@ -34,7 +33,7 @@ gh pr merge https://github.com/acme/app/pull/231 --squash \
 
 Even a change that looks correct needs a second question: how bad is it if that judgment is wrong? Roblox
 [scores three things separately from correctness](https://about.roblox.com/newsroom/2026/12/how-roblox-uses-ai-to-review-30000-code-changes-a-week),
-and they work at any size:
+and we suggest the same three at any size:
 
 | Ask | Low | High |
 | --- | --- | --- |
@@ -48,9 +47,6 @@ One high answer makes the change high risk. So does an unclear one.
 - **Always yours:** sign-in, permissions, billing, secrets, consent, migrations, deleting or rewriting
   data, production configuration, CI and deploy workflows, required checks, test configuration, removed or
   loosened tests, releases, and the instructions your bots and assistants run on.
-
-**Our own Gatekeeper judges by what could go wrong for people, data, money or access**; it doesn't score
-the three separately.
 
 ## Where people review
 
@@ -114,9 +110,9 @@ In acme/app you may merge low-risk pull requests into main, as a squash, once th
 at the same head. High or unclear risk still comes to me.
 ```
 
-**Narrow it too.** When a low-risk merge causes an incident or a revert, that kind of change becomes high risk
-until you decide otherwise. Each month, compare reverts and incidents with the calls that let them through.
-**Our own bots don't do this yet**: a revert doesn't change the policy unless the owner asks.
+**Narrow it too.** We suggest that when a low-risk merge causes an incident or a revert, that kind of change
+becomes high risk until you decide otherwise. Each month, compare reverts and incidents with the calls that let
+them through.
 
 ## What is enforced
 
@@ -126,7 +122,7 @@ until you decide otherwise. Each month, compare reverts and incidents with the c
 | Only the checked commit merges | GitHub refuses, but only when Gatekeeper passes the SHA. A [stack merge](/docs/factory/large-tasks) doesn't accept a SHA, so Gatekeeper compares the heads itself |
 | Everything under **Never**, risk calls, who reviews, who merges | A model follows an instruction |
 
-Our bots all use one GitHub account, so GitHub can't tell Gatekeeper from Engineer, and a bot can do anything you
+If your bots all use your GitHub account, GitHub can't tell Gatekeeper from Engineer, and a bot can do anything you
 can. If that isn't acceptable, run the bot on another computer, signed in to an account with only the access it
 needs. Keep production credentials off the computer where workers run.
 

@@ -191,8 +191,8 @@ jobs:
 - If Workers Builds is connected to a Worker,
   [disconnect it](https://developers.cloudflare.com/workers/ci-cd/builds/#disconnecting-builds), or there are
   two ways to reach production and only one runs your checks.
-- Our release job runs on [our own machine](/docs/infrastructure/ci-runners#keep-releases-apart). Change
-  `runs-on` for that and nothing else.
+- To run the release job on [your own machine](/docs/infrastructure/ci-runners#keep-releases-apart), change
+  `runs-on` and nothing else.
 
 ## Prove it is live
 
@@ -228,8 +228,6 @@ The header makes the request look like a browser navigation, so the script also 
 The script can't sign in. After a release that touches sign-in, cookies or hostnames, sign in on production
 with a test account, reload, load some data and sign out. If the public site calls the API, load that page too.
 Playwright can run the same journey as the last step of the workflow.
-
-We checked three of our own products, and two of them run a script like this after each release.
 
 If a check fails, the new version is already live, and `main` still has the bad change. Stop the next release from
 bringing it back, then undo it:

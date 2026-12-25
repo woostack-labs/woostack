@@ -209,6 +209,8 @@ PostHog's separate Metrics product is in [open alpha](https://posthog.com/docs/m
 
 ## What Sentinel does with the numbers
 
+We suggest three readings:
+
 - **After a release,** it compares speed and errors with the release before. If something got worse, Engineer gets
   an issue with the evidence, as for any production failure.
 - **Once a week,** it reads each app's dashboard. If a number misses its target or keeps getting worse, Steward gets
@@ -225,8 +227,6 @@ Sentinel reads PostHog through its [MCP server](https://posthog.com/docs/model-c
 `https://mcp.posthog.com/mcp?readonly=true`, which
 [leaves out every tool that writes](https://posthog.com/docs/model-context-protocol/faq#restricting-to-read-only-mcp-tools),
 and select only the projects it needs. It can still look up individual people, so the events must hold no names.
-
-**Our own Sentinel doesn't compare releases or read the numbers weekly yet.**
 
 <Callout title="Orca steps">
 

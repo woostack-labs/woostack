@@ -6,7 +6,7 @@ description: Go from nothing to one bot-built pull request on one repository, th
 Start with two bots and one small issue. Add the other bots once that pull request has merged, and a
 second project once the first one runs without you. The examples use `acme/app`.
 
-We use and recommend [Orca](https://orca.dev/docs/bots), so this page is all Orca, GitHub and shell steps. The
+We recommend [Orca](https://orca.dev/docs/bots), so this page is all Orca, GitHub and shell steps. The
 other factory pages explain the practice first and keep Orca commands in marked boxes.
 
 ## What the tool needs to provide
@@ -39,9 +39,9 @@ To use another tool, check that it has everything the factory pages rely on:
   [another place for the deploy credentials](/docs/infrastructure/cloudflare#create-the-account).
 - The [WooStack skills](/docs/skills), installed in the repository, with that change merged.
 - Checks that run on every pull request and every push to `main`. If the project has a UI, you also need a
-  preview or a way to run the built app. [Repository structure](/docs/infrastructure/repository) covers the
-  layout we use.
-- A deploy that runs on `main`, such as [our release workflow](/docs/infrastructure/cloudflare#release).
+  preview or a way to run the built app. [Repository structure](/docs/infrastructure/repository) has a
+  layout.
+- A deploy that runs on `main`, such as [this release workflow](/docs/infrastructure/cloudflare#release).
 
 ## 1. Lock the default branch
 

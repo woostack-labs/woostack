@@ -86,7 +86,7 @@ Give releases their own label before the pool serves the repository.
 | The pool | Make it a [priority label](https://github.com/woostack-labs/ci-runner-pool/blob/main/docs/job-assignment.md#priority-labels), and use only that label in `runs-on`, without a run ID | Releases go ahead of queued CI, but on the machine that also runs pull request code |
 | Its own runner | Use a label the pool never lists | One more runner to look after, but deploy credentials never reach the CI host |
 
-We run releases on their own runner. Prefer that wherever pull requests run code you haven't read.
+Give releases their own runner wherever pull requests run code you haven't read.
 
 ## Add a second host
 
