@@ -1,0 +1,243 @@
+---
+title: The numbers to watch
+description: Five questions to ask of every app, a starting target for each, and how to have Sentinel read the answers.
+---
+
+Give every app the same few numbers, under the same names, so that you can compare releases and see which app
+needs attention. Our own apps don't send most of these yet.
+
+## Five questions for every app
+
+| Question | Number | Start with this target | Read it from |
+| --- | --- | --- | --- |
+| Does it work? | API requests that end in a 5xx | Under 0.5% (ours) | Your host |
+| | Sessions without an unhandled error or crash | Over 99.5% (ours) | PostHog |
+| Is it fast? | Web, p75: main content shown (LCP), response to a tap (INP), layout shift (CLS) | [2.5 s, 200 ms, 0.1](https://web.dev/articles/vitals) (Google) | PostHog |
+| | Phone, p90: from launch until people can use it | [3 s](https://docs.expo.dev/eas/observe/reference/metrics/#time-to-interactive-tti) (Expo; p90 is ours) | PostHog |
+| | API, p95: response time | 1 s (ours) | Your host |
+| Do people get what they came for? | People who complete the core action per day, week and month, and the average day divided by the month | Its own trend | PostHog |
+| Do new people get there? | New accounts that complete it within 7 days | Its own trend | PostHog |
+| Do they come back? | Of those, the share who do it again in week 4 | Its own trend | PostHog |
+
+Targets marked "ours" are starting points, not research.
+
+**The core action** is the one thing the app is for. You choose it, and it goes in `PRODUCT.md` as one line, such
+as `Core action: a person exports an invoice`. It is something a person finished, never a visit or a sign-up.
+
+**Day divided by month** shows [how often people come back](https://posthog.com/tutorials/dau-mau-ratio). At
+20%, the typical monthly user is there about 6 days in 30. If people naturally need the app less often, such as
+[a few times a week](https://usersnap.com/glossary/dau-wau-mau), make week divided by month the headline.
+
+**A public site without accounts** replaces the last three questions with one number: the share of visits that
+take the page's main action.
+
+Leave out page views, total sign-ups and averages as headline numbers, and don't let Lighthouse scores stand in for
+real visits.
+
+## Add a number only when it applies
+
+| Add | When |
+| --- | --- |
+| Completion of each step | People must finish a flow, such as onboarding or checkout |
+| Time until a screen is ready, p90 under 1 s (ours) | It is a phone app, or people call the web app slow |
+| Slow and frozen frames | Those timings look fine and it still stutters |
+| Crashes under 1.09% and "not responding" under 0.47% of daily users | It is on Google Play, which [may show it less](https://developer.android.com/google/play/vitals) above those |
+| Failure rate, time to the first words, cost per active person | It has AI features. [Measure them without content](/docs/recommended-stack#measure-without-content) |
+| Success rate and time per tool | Agents use it through MCP |
+| Trials that become paid, failed payments, cancellations | It charges money. Read these from Stripe |
+| CPU, connections or quota used | It is near a plan limit |
+| Use of one feature | You are deciding whether to keep it. Remove the number afterwards |
+
+## When there are few people
+
+Most new apps have too little traffic for a percentile to mean much.
+
+- Show the count beside every number.
+- Under about 100 measurements (our cut-off), report the number and call it neither better nor worse. Widen the
+  window to 28 days, or time the same journey in a lab before and after the change.
+- PostHog sees only people who allowed analytics, and your host sees every request. Don't mix the two.
+
+## Set it up with PostHog
+
+Decide what you collect before the first event, and ask for consent where you need it. Send no typed text, full
+URLs or names, and keep what people typed out of error messages.
+
+### Use the same names everywhere
+
+| Event | Sent when |
+| --- | --- |
+| `signed_up` | An account is created |
+| `core_action_completed` | A person finishes the core action |
+| `app_ready` | The phone app can be used |
+| `$web_vitals`, `$exception` | PostHog sends these itself |
+
+Every event also carries `surface` (site, web, ios, android or server) and `release`, so you can trace a slowdown
+to the release that caused it.
+
+### Web
+
+This captures speed and errors, adds the two properties, and removes page titles and everything after `?` or `#` in
+a URL. If your paths contain names or IDs, replace those too.
+
+```ts
+import posthog from "posthog-js";
+
+declare const RELEASE: string; // set by your bundler, for example to the commit
+
+const trimUrl = (_key: string, value: unknown) =>
+  typeof value === "string" && /^https?:/.test(value) ? value.split(/[?#]/)[0] : value;
+
+posthog.init("phc_your_project_key", {
+  api_host: "https://us.i.posthog.com",
+  defaults: "2026-08-30",
+  opt_out_capturing_by_default: true, // call posthog.opt_in_capturing() once the person agrees
+  autocapture: false,
+  capture_exceptions: true,
+  capture_performance: { web_vitals: true },
+  advanced_disable_flags: true, // flag requests skip consent and before_send, and can carry the full URL
+  property_denylist: ["title"],
+  before_send: (event) => {
+    if (!event) return event;
+    event.properties = { ...event.properties, surface: "web", release: RELEASE };
+    for (const part of ["properties", "$set", "$set_once"] as const) {
+      if (event[part]) event[part] = JSON.parse(JSON.stringify(event[part], trimUrl));
+    }
+    return event;
+  },
+});
+```
+
+With `posthog-js/no-external` or `disable_external_dependency_loading`, PostHog can't fetch its web vitals code, so
+the setting alone sends nothing. Import the code yourself:
+
+```ts
+import posthog from "posthog-js/no-external";
+import "posthog-js/dist/web-vitals-with-attribution";
+```
+
+[PostHog's guide](https://posthog.com/docs/advanced/browser-extension) imports `posthog-js/dist/web-vitals`
+instead. When we tried that with the default settings of version 1.467.13, no web vitals were sent.
+
+To test, load the page, allow analytics, click something and switch to another tab. LCP arrives after a few
+seconds, INP and CLS when the page is hidden.
+
+PostHog [suggests p90](https://posthog.com/docs/web-analytics/web-vitals#what-is-the-recommended-percentile). Use
+p75, because Google set its limits for that percentile.
+
+### Phone
+
+We found no start-up timing in PostHog's React Native SDK, so send your own event. Import this file first in the
+app's entry file:
+
+```ts
+import type PostHog from "posthog-react-native";
+import { AppState } from "react-native";
+
+const startedAt = performance.now();
+// A push can start the app with nobody looking.
+let done = AppState.currentState === "background";
+
+/** Call from the first screen people can use, once its content is there. */
+export function markAppReady(posthog: PostHog) {
+  if (done) return;
+  done = true;
+  // After the next frame, once the JavaScript thread is free again.
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      posthog.capture("app_ready", { duration_ms: Math.round(performance.now() - startedAt) });
+    }, 0),
+  );
+}
+```
+
+This clock starts with your first line of JavaScript, so it misses the native launch. Expo allows 1.5 s of its 3 s
+for that, which leaves 1.5 s for this event. We type-checked the example but didn't run it on a phone. To have the
+whole launch measured for you, use [Expo Observe](https://docs.expo.dev/eas/observe/get-started/) instead.
+
+`surface` and `release` go in `before_send` here too. To count native crashes, also
+[turn on `nativeCrashes`](https://posthog.com/docs/error-tracking/installation/react-native). Those reports skip
+`before_send`.
+
+### API
+
+Your host already has these numbers. On Cloudflare, the
+[SQL API](https://developers.cloudflare.com/analytics/sql-api/) can compare releases:
+
+```sql
+SELECT scriptVersion, COUNT(*) AS requests,
+  countIf(httpResponseStatus >= 500) / COUNT(*) AS error_share,
+  quantileWeighted(0.95, requestDurationUs, sampleInterval) / 1000 AS p95_ms
+FROM events.workersInvocations
+WHERE scriptName = 'acme-app' AND invocationType = 'fetch' AND isPreview = 0
+  AND timestamp >= NOW() - INTERVAL '7' DAY
+GROUP BY scriptVersion
+ORDER BY requests DESC
+LIMIT 10
+```
+
+### One dashboard per app
+
+Give each app's dashboard the same name and order: the five answers first, extras below. With the same event names,
+you can [copy it to the next project](https://posthog.com/docs/product-analytics/dashboards#copying-dashboards-and-templates-between-projects).
+
+| Tile | Insight |
+| --- | --- |
+| API | A text card that links to your host's numbers |
+| Sessions without errors | Trend, unique sessions: A is `$exception`, B is all events, without `surface` = `server`. Formula `(B - A) / B` |
+| Web speed | Trend of `$web_vitals`: 75th percentile of `$web_vitals_LCP_value`, and the same for `INP` and `CLS` |
+| Phone start-up | Trend of `app_ready`: 90th percentile of `duration_ms` |
+| Core action | Trend of `core_action_completed`: A is unique users, B weekly active users, C monthly active users. A second tile has the formula `A / C`, or `B / C` for a weekly headline |
+| New people | Funnel from `signed_up` to `core_action_completed`, with a 7-day conversion window |
+| Coming back | Weekly retention from the first ever `core_action_completed` to the next. Read week 4 |
+
+Add the total count to each speed tile, and break it down by `release` when a number moves.
+
+### Alert only on what is broken
+
+- **Errors jump:** a [spike alert](https://posthog.com/docs/error-tracking/spikes) in error tracking. Its snooze
+  setting limits repeats.
+- **The core action stops:** an [alert](https://posthog.com/docs/alerts) when its daily count is less than 1. If a day
+  without any is normal, check weekly.
+
+PostHog's free plan includes five of the second kind for the whole organization. They repeat on every check while the
+condition holds and never report that it ended, so whatever receives them must ignore repeats.
+
+PostHog's separate Metrics product is in [open alpha](https://posthog.com/docs/metrics), so don't build on it yet.
+
+## What Sentinel does with the numbers
+
+- **After a release,** it compares speed and errors with the release before. If something got worse, Engineer gets
+  an issue with the evidence, as for any production failure.
+- **Once a week,** it reads each app's dashboard. If a number misses its target or keeps getting worse, Steward gets
+  the one finding that matters most, and decides with you whether to work on it. Otherwise Sentinel says nothing.
+- **After an improvement ships,** it reads the same number again and puts before and after on the issue.
+
+```text
+acme/app: INP is 340 ms at p75, target 200 ms (1,240 measurements, 28 days).
+Since: release 4f2a9c1 on November 30. Before that it was 180 ms.
+Likely cause: the invoice list now filters on every key press.
+```
+
+Sentinel reads PostHog through its [MCP server](https://posthog.com/docs/model-context-protocol). Connect to
+`https://mcp.posthog.com/mcp?readonly=true`, which
+[leaves out every tool that writes](https://posthog.com/docs/model-context-protocol/faq#restricting-to-read-only-mcp-tools),
+and select only the projects it needs when you sign in. It can still look up individual people, so the events must
+hold no names.
+
+**Our own Sentinel doesn't compare releases or read the numbers weekly yet.**
+
+<Callout title="Orca steps">
+
+Add the MCP server to the assistant Sentinel runs on. The [starter `SOUL.md`](/docs/roles/sentinel#starter-soulmd)
+covers releases, because every merge already wakes Sentinel. The weekly read needs a schedule:
+
+```bash
+orca automations create --bot Sentinel --name 'Weekly numbers: acme/app' \
+  --trigger weekly --day 1 --time 09:00 \
+  --prompt 'Read the PostHog dashboard and the API numbers for acme/app, as your instructions say. If nothing stands out, reply NO_REPLY.'
+```
+
+Send PostHog's alerts to a Slack channel that Sentinel is in, and start it with
+`--on 'slack.message in=#acme-alerts from=@PostHog'`. Without `from=`, Orca ignores posts from other apps.
+
+</Callout>
