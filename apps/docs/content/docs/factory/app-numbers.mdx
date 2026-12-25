@@ -110,10 +110,10 @@ posthog.init("phc_your_project_key", {
 });
 ```
 
-Without the second import, the SDK fetches that code from PostHog before anyone agrees. If your app may not load outside
-scripts, change the first import to `posthog-js/no-external` and keep the rest.
-[PostHog's guide](https://posthog.com/docs/advanced/browser-extension) imports `posthog-js/dist/web-vitals` there, which
-sent nothing with the default settings of version 1.467.13.
+Without the second import, the SDK fetches its web vitals code from PostHog before anyone agrees. If your app may not
+load outside scripts, change the first import to `posthog-js/no-external` and keep the rest.
+[PostHog's guide](https://posthog.com/docs/advanced/browser-extension) imports `posthog-js/dist/web-vitals` instead of
+the second, which sent no web vitals with the default settings of version 1.467.13.
 
 To test, allow analytics, click something and switch to another tab. LCP arrives after a few seconds, INP and CLS when
 the page is hidden. PostHog
