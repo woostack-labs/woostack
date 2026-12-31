@@ -76,3 +76,15 @@ permissions.
 | [Emil Kowalski's skills](https://github.com/emilkowalski/skills) | Building and reviewing interface motion |
 | [Stageshow](https://benji.org/stageshow) | Faux product shots and demos for marketing pages |
 | [Humanizer](https://github.com/blader/humanizer) | Removing AI habits from prose |
+| [asc skills](https://github.com/rorkai/app-store-connect-cli-skills/tree/da95dd9813fc8f8b8f26d6f65a3213c6b3d7d68b) | [Phone app releases](/docs/infrastructure/phone-releases): `asc-testflight-orchestration` for the bot that uploads builds, `asc-crash-triage` for the one that watches crashes and tester feedback |
+
+Install the `asc` skills from a fixed commit, so that what runs is what you read:
+
+```bash
+pnpx skills add 'rorkai/app-store-connect-cli-skills#da95dd9813fc8f8b8f26d6f65a3213c6b3d7d68b' \
+  --skill asc-testflight-orchestration --skill asc-crash-triage
+```
+
+They don't say to ask before testers get a build, so put
+[that rule](/docs/infrastructure/phone-releases#what-needs-your-yes) in the bot's instructions. Leave the pack's other
+24 out. `asc-build-lifecycle`, for example, counts builds separately for each version.
