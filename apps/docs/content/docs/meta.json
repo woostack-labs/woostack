@@ -12,6 +12,7 @@
     "---Stack and infrastructure---",
     "recommended-stack",
     "infrastructure/cloudflare",
+    "infrastructure/phone-releases",
     "infrastructure/ci-runners",
     "infrastructure/repository",
     "infrastructure/share-prototypes",

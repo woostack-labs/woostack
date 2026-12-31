@@ -1,0 +1,230 @@
+---
+title: Release a phone app
+description: Name an Expo app, number its builds and get it to TestFlight, from your own Mac or with Expo's servers.
+---
+
+Use the same three rules for every app, so nobody has to work out what "build 8" means:
+
+| Part | Rule | Why |
+| --- | --- | --- |
+| App Store name | Choose it before the first upload. If the plain name is taken, add a few words that say what the app is, such as "Acme: Weekly Meal Planner", in [at most 30 characters](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information). | If a name is taken, Expo's command line [adds a random code](https://github.com/expo/eas-cli/blob/main/packages/eas-cli/src/credentials/ios/appstore/ensureAppExists.ts) and creates "Acme (3fa9c1)" |
+| Version | 0.x until the first public store release, which is 1.0.0. Then the middle number for features and the last for fixes. | One rule for every app, in the [three-number form](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring) Apple requires |
+| Build number | 1, 2, 3 and so on, one higher for every upload, never reset for a new version | "Build 8" is one build. A date and time is unique too, but hard to say, and with seconds it passes [Android's limit of 2,100,000,000](https://developer.android.com/studio/publish/versioning). |
+
+## Choose where to build
+
+| | Your Mac, then `asc` | Expo Build and Expo Submit |
+| --- | --- | --- |
+| Choose it when | You have a Mac to spare and build often, or signing keys must stay with you | You have no Mac to spare, or want one tool for iPhone and Android |
+| Needs | [Xcode 26 or later](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds), CocoaPods, and a certificate and profile you renew yourself | An Expo account |
+| Costs | Nothing per build. It keeps the Mac busy while it runs. | [Free](https://expo.dev/pricing) for 15 iPhone and 15 Android builds a month, in a slower queue and up to 45 minutes each. The $19 plan includes $45 of builds; an iPhone build costs $2 or $4. |
+
+Both need Apple's developer membership, [99 USD a year](https://developer.apple.com/programs/enroll/). Expo
+Build and Expo Submit were called EAS Build and EAS Submit, and their command is still `eas`.
+
+[`asc`](https://github.com/rorkai/App-Store-Connect-CLI) is a command line for App Store Connect, not made by
+Apple. It finds the next build number, uploads, and gives builds to testers, with JSON output for scripts and
+agents. It doesn't cover Google Play.
+
+## Set up the app
+
+1. [Register the bundle identifier](https://developer.apple.com/help/account/identifiers/register-an-app-id/), then
+   [create the app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app) in App
+   Store Connect with the name you chose. Its **Apple ID** under **App Information** is the `1234567890` below.
+2. Under **TestFlight**, [create an internal group](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers)
+   with only yourself in it. With **automatic distribution** on, it gets every build.
+3. In `app.json`, set the version, the bundle identifier and the answer about encryption. Without that answer,
+   TestFlight [holds the build back](https://docs.expo.dev/submit/testflight/). `false` is right only if the app and
+   its libraries use nothing beyond what Apple exempts, such as HTTPS through the operating system.
+
+   ```json
+   {
+     "expo": {
+       "name": "Acme",
+       "version": "0.1.0",
+       "ios": {
+         "bundleIdentifier": "com.acme.app",
+         "config": { "usesNonExemptEncryption": false }
+       }
+     }
+   }
+   ```
+
+To build with Expo, go on to [With Expo's servers instead](#with-expos-servers-instead).
+
+## Set up your Mac
+
+1. **Signing.** Run `pnpm exec expo prebuild --platform ios`, open the project with `xed ios` and
+   [choose your team](https://docs.expo.dev/submit/ios-manual/) under **Signing & Capabilities**. If your
+   account has [no registered device](https://developer.apple.com/help/account/devices/register-a-single-device/) yet,
+   connect an iPhone, choose it as the run destination and click
+   [**Register Device**](https://developer.apple.com/documentation/xcode/distributing-your-app-to-registered-devices).
+   Xcode then makes what it needs for development. For the store, create and install an
+   [**Apple Distribution** certificate](https://developer.apple.com/help/account/certificates/certificates-overview/)
+   and an [App Store Connect profile](https://developer.apple.com/help/account/provisioning-profiles/create-an-app-store-provisioning-profile/)
+   named `Acme App Store`.
+2. **The key.** [Create a team API key](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api)
+   with the **App Manager** role. By Apple's lists, the smaller **Developer** role can
+   [upload builds](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds) too, but not
+   [invite outside testers](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers).
+   We haven't tried it. Put the key file and this `~/.appstoreconnect/asc.env` outside the repository, and run
+   `chmod 600` on both:
+
+   ```ini
+   ASC_KEY_ID=ABC123DEFG
+   ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000
+   ASC_PRIVATE_KEY_PATH=/full/path/to/AuthKey_ABC123DEFG.p8
+   ```
+
+3. **`asc`.** Install one version, here for Apple silicon, and check the download:
+
+   ```bash
+   mkdir -p ~/.local/share/asc/7.23.1 && cd ~/.local/share/asc/7.23.1
+   curl -fLo asc https://github.com/rorkai/App-Store-Connect-CLI/releases/download/7.23.1/asc_7.23.1_macOS_arm64
+   echo '1ff2221867e5db6a16a7179343efa41640fbbc2b8ea7b650ada6ad3f71af1446  asc' | shasum -a 256 -c && chmod 755 asc
+   ```
+
+   Then save this as an executable `asc` on your `PATH`. It gives the key to `asc` alone and turns off the usage data
+   that `asc` [sends by default](https://github.com/rorkai/App-Store-Connect-CLI/blob/7.23.1/README.md):
+
+   ```bash
+   #!/usr/bin/env bash
+   set -a
+   . ~/.appstoreconnect/asc.env
+   ASC_TELEMETRY_DISABLED=1
+   exec ~/.local/share/asc/7.23.1/asc "$@"
+   ```
+
+### What the key can reach
+
+A team key [reaches every app in the account](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api),
+and every bot that runs as the same user can read it. For those bots, asking for your yes before an upload is
+[only an instruction](/docs/factory/quality#what-is-enforced). To enforce it, keep the key on a computer the bots
+don't use, and build and upload there.
+
+For a bot that only watches crashes and feedback, add `ASC_READ_ONLY=1`. `asc` then refuses every change, but a bot
+that can read the key can also leave that setting out. Don't use the `asc web` commands: they sign in with a person's
+Apple Account, not with a key.
+
+## Build and upload
+
+Commit this `ExportOptions.plist` next to `app.json`. It picks the profile and stops Xcode from changing the build
+number. `ABCDE12345` is your team ID, under
+[**Membership details**](https://developer.apple.com/help/glossary/team-id/) in your Apple developer account.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>app-store-connect</string>
+  <key>teamID</key><string>ABCDE12345</string>
+  <key>signingStyle</key><string>manual</string>
+  <key>provisioningProfiles</key><dict>
+    <key>com.acme.app</key><string>Acme App Store</string>
+  </dict>
+  <key>manageAppVersionAndBuildNumber</key><false/>
+</dict></plist>
+```
+
+This script builds the last commit in a temporary folder and uploads nothing. We have used its build steps for a real
+upload, but not this exact script:
+
+```bash
+#!/usr/bin/env bash
+# apps/app/scripts/ios-build.sh in acme/app
+set -euo pipefail
+cd "$(dirname "$0")/.."
+build=$(asc builds next-build-number --app 1234567890 --output json | jq -er .nextBuildNumber)
+
+app=$(git rev-parse --show-prefix)
+root=$(git rev-parse --show-toplevel)
+out=$(mktemp -d)
+mkdir "$out/src"
+git -C "$root" archive HEAD | tar -x -C "$out/src"
+cd "$out/src/$app"
+jq --arg build "$build" '.expo.ios.buildNumber = $build' app.json > app.tmp
+mv app.tmp app.json
+pnpm install --frozen-lockfile
+pnpm exec expo prebuild --platform ios
+
+xcodebuild -workspace ios/Acme.xcworkspace -scheme Acme -configuration Release \
+  -destination generic/platform=iOS -archivePath "$out/Acme.xcarchive" \
+  DEVELOPMENT_TEAM=ABCDE12345 archive
+xcodebuild -exportArchive -archivePath "$out/Acme.xcarchive" -exportPath "$out" \
+  -exportOptionsPlist ExportOptions.plist
+echo "Build $build: $out/Acme.ipa"
+```
+
+Files Git ignores, such as `.env`, aren't in that folder, so set any `EXPO_PUBLIC_*` values in the script. The build
+number isn't committed, because App Store Connect keeps the count: the script takes one above the highest number so
+far, also if older builds were numbered by date. Don't add `--version` to `next-build-number`, or the count starts
+again at 1 for each version. Upload or discard a build before you start the next one, or both get the same number.
+
+An upload [needs your yes](#what-needs-your-yes). Then upload the file the script named:
+
+```bash
+asc publish testflight --app 1234567890 --ipa /path/to/Acme.ipa --upload-only
+```
+
+The command waits until App Store Connect lists the build. When Apple has processed it, install it from the TestFlight
+app on your iPhone.
+
+If the command fails, look under **TestFlight > Build Uploads** before you try again, because the build may have
+arrived. If the upload itself failed,
+[Apple lets you use the same number again](https://developer.apple.com/help/app-store-connect/manage-builds/view-builds-and-metadata),
+and the script picks it.
+
+## What needs your yes
+
+A bot that can read the key can build at any time. It asks you before each of these:
+
+| Step | Why |
+| --- | --- |
+| Any upload | It reaches testers at once if a group has [automatic distribution](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers). `--upload-only` doesn't prevent that. |
+| Giving a build to outside testers | It [starts Apple's review](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers), and then people outside your team get the build |
+| Adding or inviting a tester | They [get the builds](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers) their group already has |
+
+The second step is its own command:
+
+```bash
+asc builds add-groups --app 1234567890 --build-number 8 --platform IOS --group 'Beta testers' --submit --confirm
+```
+
+If a build must stay inside your team, set `testFlightInternalTestingOnly` to true in `ExportOptions.plist`. Apple
+then [accepts it only for internal groups](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers).
+
+## With Expo's servers instead
+
+Install the `eas` command with `pnpm add --global eas-cli`. In `eas.json`, let Expo
+[keep the count](https://docs.expo.dev/build-reference/app-versions/), for iPhone and Android alike, and give the
+**Apple ID** of the app you created, so that Expo skips creating one:
+
+```json
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": { "production": { "autoIncrement": true } },
+  "submit": { "production": { "ios": { "ascAppId": "1234567890" } } }
+}
+```
+
+If the store already has builds, first run `eas build:version:set` and
+[enter the last number there](https://docs.expo.dev/build-reference/app-versions/#syncing-already-defined-versions-to-remote).
+Without that, Expo starts at 1.
+
+The first run [asks for your Apple Account](https://docs.expo.dev/submit/ios/), so do that one yourself. It can create a
+certificate, a profile and an API key there. Every run signed in to Apple also
+[turns off capabilities](https://docs.expo.dev/build-reference/ios-capabilities/#disabling) that the bundle identifier
+has and the app doesn't declare, unless you set `EXPO_NO_CAPABILITY_SYNC=1`.
+
+```bash
+eas build --platform ios --profile production --auto-submit
+```
+
+The command builds and uploads in one step, so it needs your yes before it starts. We haven't tried this setup.
+
+Create the tester group [from the setup](#set-up-the-app) first. Without one, Expo
+[makes its own](https://github.com/expo/eas-cli/blob/main/packages/eas-cli/src/credentials/ios/appstore/ensureTestFlightGroup.ts),
+which gets every build, and adds all your account's admins.
+
+Expo counts builds rather than uploads, so a number can be missing in the store. It doesn't see uploads from your Mac,
+so stay with one way per app.
